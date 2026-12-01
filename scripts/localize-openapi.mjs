@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
+import { addRequestExamples } from './openapi-request-examples.mjs';
 
 const source = YAML.parse(fs.readFileSync('openapi.base.yaml', 'utf8'));
+addRequestExamples(source);
 const languages = ['zh-Hans', 'zh-Hant', 'en'];
 const meta = {
   'zh-Hans': {

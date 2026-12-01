@@ -35,6 +35,16 @@
         "title": "WebSocket Error Response",
         "summary": "Subscription or command error returned after the WebSocket connection is established",
         "contentType": "application/json",
+        "examples": [
+          {
+            "payload": {
+              "cmd": "error",
+              "code": 2001,
+              "message": "Invalid message format",
+              "data": null
+            }
+          }
+        ],
         "payload": {
           "type": "object",
           "additionalProperties": false,
@@ -192,6 +202,22 @@
           "title": "A-share Full-Market Ticker Batch",
           "summary": "Initial snapshot and subsequent ticker updates are sent as arrays of up to 500 messages",
           "contentType": "application/json",
+          "examples": [
+            {
+              "payload": [
+                {
+                  "cmd": "ticker",
+                  "data": {
+                    "symbol": "600519.SH",
+                    "name": "贵州茅台",
+                    "type": "stock",
+                    "last_price": "1300",
+                    "timestamp": 1773292807000
+                  }
+                }
+              ]
+            }
+          ],
           "payload": {
             "type": "array",
             "maxItems": 500,
@@ -309,6 +335,22 @@
           "title": "Hong Kong stock Full-Market Ticker Batch",
           "summary": "Initial snapshot and subsequent ticker updates are sent as arrays of up to 500 messages",
           "contentType": "application/json",
+          "examples": [
+            {
+              "payload": [
+                {
+                  "cmd": "ticker",
+                  "data": {
+                    "symbol": "700",
+                    "name": "腾讯控股",
+                    "type": "stock",
+                    "last_price": "543",
+                    "timestamp": 1773292807000
+                  }
+                }
+              ]
+            }
+          ],
           "payload": {
             "type": "array",
             "maxItems": 500,
@@ -426,6 +468,22 @@
           "title": "US stock Full-Market Ticker Batch",
           "summary": "Initial snapshot and subsequent ticker updates are sent as arrays of up to 500 messages",
           "contentType": "application/json",
+          "examples": [
+            {
+              "payload": [
+                {
+                  "cmd": "ticker",
+                  "data": {
+                    "symbol": "AAPL.US",
+                    "name": "Apple Inc.",
+                    "type": "stock",
+                    "last_price": "200",
+                    "timestamp": 1773292807000
+                  }
+                }
+              ]
+            }
+          ],
           "payload": {
             "type": "array",
             "maxItems": 500,
@@ -448,6 +506,33 @@
           "title": "Subscribe/Unsubscribe to Real-Time Quotes",
           "summary": "Subscribe or unsubscribe to real-time ticker updates for one or multiple symbols",
           "contentType": "application/json",
+          "examples": [
+            {
+              "name": "subscribe",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "AAPL.US",
+                    "BTCUSDT"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "AAPL.US"
+                  ]
+                }
+              }
+            }
+          ],
           "payload": {
             "type": "object",
             "additionalProperties": false,
@@ -518,6 +603,24 @@
           "title": "Real-Time Quotes Data",
           "summary": "Real-time ticker data pushed from server",
           "contentType": "application/json",
+          "examples": [
+            {
+              "payload": {
+                "cmd": "ticker",
+                "data": {
+                  "symbol": "BTCUSDT",
+                  "type": "crypto",
+                  "last_price": "70480.57000000",
+                  "volume_24h": "23737.52989000",
+                  "high_24h": "71321.00000000",
+                  "low_24h": "69205.91000000",
+                  "price_change_24h": "-362.06000000",
+                  "price_change_percent_24h": "-0.511",
+                  "timestamp": 1773335135026
+                }
+              }
+            }
+          ],
           "payload": {
             "type": "object",
             "additionalProperties": false,
@@ -662,6 +765,33 @@
           "title": "Subscribe/Unsubscribe to Orderbook",
           "summary": "Subscribe or unsubscribe to real-time order book depth updates",
           "contentType": "application/json",
+          "examples": [
+            {
+              "name": "subscribe",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "AAPL.US",
+                    "BTCUSDT"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "AAPL.US"
+                  ]
+                }
+              }
+            }
+          ],
           "payload": {
             "type": "object",
             "additionalProperties": false,
@@ -732,6 +862,37 @@
           "title": "Orderbook Data",
           "summary": "Real-time order book depth data pushed from server",
           "contentType": "application/json",
+          "examples": [
+            {
+              "payload": {
+                "cmd": "depth",
+                "data": {
+                  "symbol": "BTCUSDT",
+                  "bids": [
+                    [
+                      "43250.50",
+                      "0.125"
+                    ],
+                    [
+                      "43250.00",
+                      "0.250"
+                    ]
+                  ],
+                  "asks": [
+                    [
+                      "43251.00",
+                      "0.180"
+                    ],
+                    [
+                      "43251.50",
+                      "0.320"
+                    ]
+                  ],
+                  "timestamp": 1703123456789
+                }
+              }
+            }
+          ],
           "payload": {
             "type": "object",
             "additionalProperties": false,
@@ -839,6 +1000,33 @@
           "title": "Subscribe/Unsubscribe to Tick-by-Tick Trades",
           "summary": "Subscribe or unsubscribe to real-time trade execution updates",
           "contentType": "application/json",
+          "examples": [
+            {
+              "name": "subscribe",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "700.HK",
+                    "BTCUSDT"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "700.HK"
+                  ]
+                }
+              }
+            }
+          ],
           "payload": {
             "type": "object",
             "additionalProperties": false,
@@ -909,6 +1097,41 @@
           "title": "Tick-by-Tick Trade Data",
           "summary": "Real-time trade execution data pushed from server",
           "contentType": "application/json",
+          "examples": [
+            {
+              "name": "trade-array",
+              "payload": {
+                "cmd": "trade",
+                "data": {
+                  "symbol": "700.HK",
+                  "type": "stock",
+                  "trades": [
+                    {
+                      "id": "20950",
+                      "price": "553.000",
+                      "quantity": "100",
+                      "side": "buy",
+                      "timestamp": 1773371154000
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "single-trade",
+              "payload": {
+                "cmd": "trade",
+                "data": {
+                  "symbol": "600519.SH",
+                  "type": "stock",
+                  "price": "1252.48",
+                  "quantity": "7",
+                  "side": "sell",
+                  "timestamp": 1789958062000
+                }
+              }
+            }
+          ],
           "payload": {
             "type": "object",
             "additionalProperties": false,
@@ -1114,6 +1337,18 @@
           "title": "Pong Response",
           "summary": "Server response to ping",
           "contentType": "application/json",
+          "examples": [
+            {
+              "payload": {
+                "cmd": "pong",
+                "code": 0,
+                "message": "pong",
+                "data": {
+                  "timestamp": 1768976158541
+                }
+              }
+            }
+          ],
           "payload": {
             "type": "object",
             "additionalProperties": false,

@@ -76,7 +76,8 @@ HTTP 错误响应至少包含 `code` 和 `message`，部分接口还会返回 `e
 | `2004` | 400 | 请求数量超过接口限制 | 根据对应接口说明减少请求数量 |
 | `2005` | 400 | 交易产品代码格式不受支持 | 使用数据规范中公开的代码格式 |
 | `2006` | 400／WS 消息 | 代码后缀与请求的 `type` 冲突 | 修正代码或 `type`，确保二者一致 |
-| `2008` | 406 | 全量行情请求未启用压缩 | 按接口文档启用 HTTP 响应压缩 |
+| `2008` | HTTP 406 | REST 全量行情快照请求未声明支持的压缩格式 | 在 `Accept-Encoding` 中声明客户端支持的 `gzip`、`br` 或 `zstd`，然后重新请求。[REST 压缩示例](./rest/api_ticker_hk_stock) |
+| `2008` | WebSocket 订阅消息 | 订阅全量行情时，当前连接未协商 `permessage-deflate` | 启用该扩展并重新连接。确认握手响应包含该扩展后，再次订阅。[WebSocket 压缩示例](./websocket/ticker_hk_stock) |
 
 HTTP 请求中的代码歧义返回字符串 `AMBIGUOUS_SYMBOL`；WebSocket 订阅中的代码歧义当前返回数字 `2003`。两者都应根据响应中的 `available_types` 补充 `type`。
 

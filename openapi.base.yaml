@@ -44,6 +44,7 @@ components:
       schema:
         type: string
         enum: [US, HK, CN]
+        examples: [US]
       description: 市场代码：US（美股）、HK（港股）、CN（A股）；不区分大小写，文档统一使用大写形式。
     FromQuery:
       name: from
@@ -96,6 +97,7 @@ components:
       schema:
         type: string
         enum: [IS, BS, CF]
+        examples: [IS]
       description: 报表类型，IS=利润表，BS=资产负债表，CF=现金流量表；一次请求只接受一个值。
     TTMKindQuery:
       name: kind
@@ -104,6 +106,7 @@ components:
       schema:
         type: string
         enum: [IS, CF]
+        examples: [IS]
       description: TTM 只对 IS（利润表）和 CF（现金流量表）定义；BS（资产负债表）会返回参数错误。
     PeriodTypeQuery:
       name: period_type
@@ -171,6 +174,7 @@ components:
       schema:
         type: string
         pattern: "^[1-9][0-9]*$"
+        examples: ["6288041"]
       description: 新闻列表返回的不透明文章 ID，按字符串传递。
     CursorQuery:
       name: cursor
@@ -223,6 +227,7 @@ components:
       required: true
       schema:
         type: string
+        examples: ["BK/US/IN00260"]
       description: 行业 ID，来自 `/fundamentals/industries/rank` 响应。
     ObjectIDQuery:
       name: object_id
@@ -230,6 +235,7 @@ components:
       required: true
       schema:
         type: string
+        examples: ["452583"]
       description: 股东对象 ID，来自 `/fundamentals/shareholders/top?symbol={symbol}` 响应成员。
     CalendarOtherCategoryQuery:
       name: category
@@ -238,6 +244,7 @@ components:
       schema:
         type: string
         enum: [macrodata, closed, meeting, merge, halt_resume, special_treatment, special_treatment_start, special_treatment_end, listing_status, listing_suspension, listing_resumption, delisting, lockup_expiry]
+        examples: [macrodata]
       description: 其他日历事件类别，每次选择一种；不接受 report、dividend、split 或 ipo。
     CalendarMarketQuery:
       name: market
@@ -256,6 +263,7 @@ components:
         type: string
         enum: [gzip, br, zstd]
         default: gzip
+        examples: [gzip]
     CalendarFromQuery:
       name: from
       in: query

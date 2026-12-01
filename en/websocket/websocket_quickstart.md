@@ -119,4 +119,6 @@ function connect() {
 connect();
 ```
 
+## Subscription channels
+
 See the [Real-Time Quotes](./ticker), [Orderbook](./depth), [Tick-by-Tick Trades](./trade), and [Ping](./ping) pages for channel-specific commands and response fields. See the [A-share](./ticker_cn_stock), [Hong Kong stock](./ticker_hk_stock), and [US stock](./ticker_us_stock) pages for full-market compression and message formats.

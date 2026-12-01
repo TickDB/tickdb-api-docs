@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
+import { addRequestExamples } from './openapi-request-examples.mjs';
 
 const specs = {
   'zh-Hans': 'openapi.yaml',
@@ -12,6 +13,7 @@ const parsed = Object.fromEntries(Object.entries(specs).map(([lang, file]) => [
   lang, YAML.parse(fs.readFileSync(file, 'utf8')),
 ]));
 const base = YAML.parse(fs.readFileSync('openapi.base.yaml', 'utf8'));
+addRequestExamples(base);
 
 function withoutDisplayText(value) {
   if (Array.isArray(value)) return value.map(withoutDisplayText);

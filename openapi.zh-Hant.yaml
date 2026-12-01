@@ -51,6 +51,8 @@ components:
           - US
           - HK
           - CN
+        examples:
+          - US
       description: 市場代碼：`US` 美股、`HK` 港股、`CN` A股
     FromQuery:
       name: from
@@ -112,6 +114,8 @@ components:
           - IS
           - BS
           - CF
+        examples:
+          - IS
       description: 報表類型：`IS` 利潤表、`BS` 資產負債表、`CF` 現金流量表
     TTMKindQuery:
       name: kind
@@ -122,6 +126,8 @@ components:
         enum:
           - IS
           - CF
+        examples:
+          - IS
       description: 報表類型：`IS` 利潤表或 `CF` 現金流量表
     PeriodTypeQuery:
       name: period_type
@@ -193,6 +199,8 @@ components:
       schema:
         type: string
         pattern: ^[1-9][0-9]*$
+        examples:
+          - "6288041"
       description: 新聞列表返回的不透明文章 ID，按字符串傳遞
     CursorQuery:
       name: cursor
@@ -256,6 +264,8 @@ components:
       required: true
       schema:
         type: string
+        examples:
+          - BK/US/IN00260
       description: 行業節點 ID，可從行業指標排行介面獲取
     ObjectIDQuery:
       name: object_id
@@ -263,6 +273,8 @@ components:
       required: true
       schema:
         type: string
+        examples:
+          - "452583"
       description: 來自股東持倉介面且 `detail_available=true` 的對象 ID
     CalendarOtherCategoryQuery:
       name: category
@@ -284,6 +296,8 @@ components:
           - listing_resumption
           - delisting
           - lockup_expiry
+        examples:
+          - macrodata
       description: 其他事件類別，取值見下表
     CalendarMarketQuery:
       name: market
@@ -308,6 +322,8 @@ components:
           - br
           - zstd
         default: gzip
+        examples:
+          - gzip
     CalendarFromQuery:
       name: from
       in: query
@@ -2821,6 +2837,11 @@ paths:
                         price_change_24h: "-0.02"
                         price_change_percent_24h: "-0.01"
                         timestamp: 1773259201000
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=700.HK%2CAAPL.US' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/ticker/cn-stock:
     get:
       summary: A股全量行情
@@ -2838,9 +2859,16 @@ paths:
           description: 請求成功。
         "503":
           description: 請求成功。
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/ticker/cn-stock' \
+              --compressed \
+              --header 'Accept-Encoding: gzip' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/ticker/hk-stock:
     get:
-      summary: 港股全量行情
+      summary: 港股全量行情快照（REST）
       description: 獲取港股市場當前全量行情快照。
       parameters:
         - $ref: "#/components/parameters/FullMarketCompressionHeader"
@@ -2855,9 +2883,16 @@ paths:
           description: 請求成功。
         "503":
           description: 請求成功。
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/ticker/hk-stock' \
+              --compressed \
+              --header 'Accept-Encoding: gzip' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/ticker/us-stock:
     get:
-      summary: 美股全量行情
+      summary: 美股全量行情快照（REST）
       description: 獲取美股市場當前全量行情快照。
       parameters:
         - $ref: "#/components/parameters/FullMarketCompressionHeader"
@@ -2872,6 +2907,13 @@ paths:
           description: 請求成功。
         "503":
           description: 請求成功。
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/ticker/us-stock' \
+              --compressed \
+              --header 'Accept-Encoding: gzip' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/kline:
     get:
       summary: K 線查詢
@@ -3021,6 +3063,11 @@ paths:
                             close: "543.5"
                             volume: "1549300"
                             quote_volume: "842560983.33"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=700.HK&interval=1h' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/depth:
     get:
       summary: 盤口深度
@@ -3102,6 +3149,11 @@ paths:
                             - "36100"
                           - - "627"
                             - "50700"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=700.HK' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/trades:
     get:
       summary: 逐筆成交
@@ -3209,6 +3261,11 @@ paths:
                                 - long_transfer
                                 - short_transfer
                               example: short_transfer
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=700.HK' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/symbols/available:
     get:
       summary: 產品查詢
@@ -3516,6 +3573,11 @@ paths:
                   message:
                     type: string
                     example: Unauthorized
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=AAPL.US%2C00700.HK&interval=3m' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/kline/ex-factors:
     get:
       summary: 復權因子
@@ -3608,6 +3670,11 @@ paths:
           description: 請求成功。
         "503":
           description: 請求成功。
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline/ex-factors?symbols=600519.SH%2C700.HK%2CAAPL.US' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/intraday:
     get:
       summary: 當日分時
@@ -3712,6 +3779,11 @@ paths:
                             volume: 7294905
                             turnover: "4181560679.96"
                             avg_price: "573.216605"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/intraday?symbols=700.HK%2C9988.HK' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/trading-sessions:
     get:
       summary: 交易時段
@@ -3871,6 +3943,11 @@ paths:
                         - "20260226"
                         - "20260227"
                       half_trade_days: []
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/trade-days?market=US&beg_day=20260201&end_day=20260228' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/stock-info:
     get:
       summary: 股票資訊
@@ -4017,6 +4094,11 @@ paths:
                         eps: "1.24"
                         bps: "24.13"
                         board: sz_stock
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/stock-info?symbols=700.HK%2CAAPL.US%2C000001.SZ' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/calc-index:
     get:
       summary: 市場指標
@@ -4119,6 +4201,11 @@ paths:
                         ten_day_change_rate: "0.0693"
                         half_year_change_rate: "-0.1492"
                         five_minutes_change_rate: "0"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/calc-index?symbols=700.HK%2CAAPL.US' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/capital-flow:
     get:
       summary: 資金流向
@@ -4221,6 +4308,11 @@ paths:
                           large: "179434.39"
                           medium: "176045.91"
                           small: "92979.74"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/capital-flow?symbol=700.HK' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/profile:
     get:
       tags:
@@ -4236,6 +4328,11 @@ paths:
           $ref: "#/components/responses/ProfileResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/profile?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/executives:
     get:
       tags:
@@ -4251,6 +4348,11 @@ paths:
           $ref: "#/components/responses/ExecutivesResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/executives?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/financials/latest:
     get:
       tags:
@@ -4269,6 +4371,11 @@ paths:
           $ref: "#/components/responses/FinancialRowsResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/financials/latest?symbol=AAPL&kind=IS' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/financials/annual:
     get:
       tags:
@@ -4286,6 +4393,11 @@ paths:
           $ref: "#/components/responses/FinancialRowsResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/financials/annual?symbol=AAPL&kind=IS' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/financials/ttm:
     get:
       tags:
@@ -4302,6 +4414,11 @@ paths:
           $ref: "#/components/responses/FinancialRowsResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/financials/ttm?symbol=AAPL&kind=IS' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/segments/latest:
     get:
       tags:
@@ -4318,6 +4435,11 @@ paths:
           $ref: "#/components/responses/SegmentsLatestResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/segments/latest?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/segments/history:
     get:
       tags:
@@ -4336,6 +4458,11 @@ paths:
           $ref: "#/components/responses/SegmentsResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/segments/history?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/valuation/latest:
     get:
       tags:
@@ -4351,6 +4478,11 @@ paths:
           $ref: "#/components/responses/ValuationLatestResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/valuation/latest?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/valuation/ts:
     get:
       tags:
@@ -4369,6 +4501,11 @@ paths:
           $ref: "#/components/responses/ValuationTimeSeriesResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/valuation/ts?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/industry/peers:
     get:
       tags:
@@ -4384,6 +4521,11 @@ paths:
           $ref: "#/components/responses/IndustryPeersResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/industry/peers?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/industry/dist:
     get:
       tags:
@@ -4399,6 +4541,11 @@ paths:
           $ref: "#/components/responses/IndustryDistributionResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/industry/dist?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/industries/rank:
     get:
       tags:
@@ -4414,6 +4561,11 @@ paths:
           $ref: "#/components/responses/IndustriesRankResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/industries/rank?market=US' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/industries/tree:
     get:
       tags:
@@ -4429,6 +4581,11 @@ paths:
           $ref: "#/components/responses/IndustriesTreeResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/industries/tree?market=US&industry_counter_id=BK%2FUS%2FIN00260' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/dividends:
     get:
       tags:
@@ -4449,6 +4606,11 @@ paths:
           $ref: "#/components/responses/DividendsResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/dividends?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/dividends/ttm:
     get:
       tags:
@@ -4465,6 +4627,11 @@ paths:
           $ref: "#/components/responses/DividendsTTMResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/dividends/ttm?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/buyback:
     get:
       tags:
@@ -4480,6 +4647,11 @@ paths:
           $ref: "#/components/responses/BuybackResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/buyback?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/shareholders/latest:
     get:
       tags:
@@ -4495,6 +4667,11 @@ paths:
           $ref: "#/components/responses/LatestShareholdersResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/shareholders/latest?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/shareholders/top:
     get:
       tags:
@@ -4510,6 +4687,11 @@ paths:
           $ref: "#/components/responses/TopShareholdersResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/shareholders/top?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/shareholders/detail:
     get:
       tags:
@@ -4526,6 +4708,11 @@ paths:
           $ref: "#/components/responses/ShareholderDetailResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/shareholders/detail?symbol=AAPL&object_id=452583' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/fund-holdings/latest:
     get:
       tags:
@@ -4543,6 +4730,11 @@ paths:
           $ref: "#/components/responses/FundHoldingsResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/fund-holdings/latest?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/corp-actions:
     get:
       tags:
@@ -4560,6 +4752,11 @@ paths:
           $ref: "#/components/responses/CorporateActionsResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/corp-actions?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/news:
     get:
       tags:
@@ -4578,6 +4775,11 @@ paths:
           $ref: "#/components/responses/NewsResponse"
         default:
           $ref: "#/components/responses/NewsErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/news?symbol=AAPL' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/news/{news_id}:
     get:
       tags:
@@ -4596,6 +4798,11 @@ paths:
           $ref: "#/components/responses/NewsErrorResponse"
         default:
           $ref: "#/components/responses/NewsErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/news/6288041' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/calendar/report:
     get:
       tags:
@@ -4692,6 +4899,11 @@ paths:
           $ref: "#/components/responses/CalendarResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/fundamentals/calendar/other?category=macrodata' \
+              --header "X-API-Key: $TICKDB_API_KEY"
   /v1/fundamentals/market/status:
     get:
       tags:

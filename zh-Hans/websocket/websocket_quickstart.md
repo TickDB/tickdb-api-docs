@@ -119,4 +119,6 @@ function connect() {
 connect();
 ```
 
+## 订阅频道
+
 不同频道的订阅命令与响应字段，请直接查看 [实时行情](./ticker)、[盘口深度](./depth)、[逐笔成交](./trade) 和 [Ping](./ping) 页面。全量行情的压缩与推送格式见 [A 股](./ticker_cn_stock)、[港股](./ticker_hk_stock)和[美股](./ticker_us_stock)页面。

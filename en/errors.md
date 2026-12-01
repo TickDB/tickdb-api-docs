@@ -76,7 +76,8 @@ Subscription or message errors after the connection is established are delivered
 | `2004` | 400 | Request count exceeds an endpoint limit | Reduce the request size according to that endpoint's documentation |
 | `2005` | 400 | Symbol format is unsupported | Use a public symbol format from the data specification |
 | `2006` | 400 / WS message | Symbol suffix conflicts with the requested `type` | Correct the symbol or `type` so they agree |
-| `2008` | 406 | Full-market request did not enable compression | Enable HTTP response compression as documented by the endpoint |
+| `2008` | HTTP 406 | The REST full-market snapshot request did not advertise a supported compression format | Set `Accept-Encoding` to a format your client can decode (`gzip`, `br`, or `zstd`), then retry. [REST compression example](./rest/api_ticker_hk_stock) |
+| `2008` | WebSocket subscription message | The connection did not negotiate `permessage-deflate` for a full-market subscription | Enable the extension and reconnect. Confirm that the handshake negotiated it, then resubscribe. [WebSocket compression example](./websocket/ticker_hk_stock) |
 
 An ambiguous symbol in an HTTP request returns the string `AMBIGUOUS_SYMBOL`. An ambiguous symbol in a WebSocket subscription currently returns the numeric code `2003`. In both cases, use `available_types` in the response to provide `type`.
 

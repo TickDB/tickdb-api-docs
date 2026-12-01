@@ -37,6 +37,36 @@
       "source": "/en/getting-started.md",
       "destination": "/en/quick-start.md",
       "permanent": true
+    },
+    {
+      "source": "/zh-Hans/rest/api_intervals",
+      "destination": "/zh-Hans/rest/api_kline#k-线周期",
+      "permanent": true
+    },
+    {
+      "source": "/zh-Hans/websocket/websocket_subscribe",
+      "destination": "/zh-Hans/websocket/websocket_quickstart#订阅频道",
+      "permanent": true
+    },
+    {
+      "source": "/zh-Hant/rest/api_intervals",
+      "destination": "/zh-Hant/rest/api_kline#k-線週期",
+      "permanent": true
+    },
+    {
+      "source": "/zh-Hant/websocket/websocket_subscribe",
+      "destination": "/zh-Hant/websocket/websocket_quickstart#訂閱頻道",
+      "permanent": true
+    },
+    {
+      "source": "/en/rest/api_intervals",
+      "destination": "/en/rest/api_kline#candlestick-intervals",
+      "permanent": true
+    },
+    {
+      "source": "/en/websocket/websocket_subscribe",
+      "destination": "/en/websocket/websocket_quickstart#subscription-channels",
+      "permanent": true
     }
   ],
   "colors": {

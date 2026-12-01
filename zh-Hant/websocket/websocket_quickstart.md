@@ -119,4 +119,6 @@ function connect() {
 connect();
 ```
 
+## 訂閱頻道
+
 不同頻道的訂閱命令與回應欄位，請直接查看 [即時行情](./ticker)、[盤口深度](./depth)、[逐筆成交](./trade) 和 [Ping](./ping) 頁面。全量行情的壓縮與推送格式見 [A 股](./ticker_cn_stock)、[港股](./ticker_hk_stock)和[美股](./ticker_us_stock)頁面。
