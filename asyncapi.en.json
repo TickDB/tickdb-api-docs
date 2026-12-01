@@ -438,6 +438,7 @@
     },
     "ticker": {
       "address": "/v1/realtime",
+      "description": "Subscribe to real-time quotes for one or more symbols. Each update includes the latest price and a Unix timestamp in milliseconds.",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -651,6 +652,7 @@
     },
     "depth": {
       "address": "/v1/realtime",
+      "description": "Subscribe to real-time order book updates. Each bid and ask level includes a price and quantity.",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -827,6 +829,7 @@
     },
     "trade": {
       "address": "/v1/realtime",
+      "description": "Subscribe to tick-by-tick trades for selected symbols. Each trade includes its price, quantity, and timestamp.",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -1073,6 +1076,7 @@
     },
     "ping": {
       "address": "/v1/realtime",
+      "description": "Send a ping command to check the WebSocket connection. The server replies with pong and a Unix timestamp in milliseconds.",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"

@@ -438,6 +438,7 @@
     },
     "ticker": {
       "address": "/v1/realtime",
+      "description": "訂閱一個或多個交易品種的即時行情。每則更新包含最新價和毫秒級 Unix 時間戳。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -651,6 +652,7 @@
     },
     "depth": {
       "address": "/v1/realtime",
+      "description": "訂閱即時盤口深度。買盤和賣盤的每個檔位都包含價格和數量。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -827,6 +829,7 @@
     },
     "trade": {
       "address": "/v1/realtime",
+      "description": "訂閱指定交易品種的逐筆成交，取得每筆成交的價格、數量和時間戳。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -1073,6 +1076,7 @@
     },
     "ping": {
       "address": "/v1/realtime",
+      "description": "傳送 ping 命令檢查 WebSocket 連線。伺服器回傳 pong 和毫秒級 Unix 時間戳。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"

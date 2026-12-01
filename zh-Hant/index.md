@@ -93,7 +93,7 @@ npx clawhub@latest install tickdb-market-data
 - Hosted mcp.tickdb.ai，無需自部署
 - HTTPS + Header 鑑權
 - 相容所有 MCP 協議客戶端
-- 提供 13 個工具，與 REST API 端點一一對應
+- 可查詢行情快照、K 線、財務報表和估值數據
 
 ### CLI
 
@@ -115,17 +115,9 @@ tickdb ticker BTCUSDT,XAUUSD,AAPL.US
 
 **為 AI 提供文檔上下文**
 
-如需讓 AI 助手了解 TickDB 文檔，可向其提供以下地址：
+可向 AI 助手提供[繁體中文文檔索引](https://docs.tickdb.ai/_llms/zh-hant.txt)，以查找各頁內容。[主索引](https://docs.tickdb.ai/llms.txt)也列出其他語言的入口。
 
-```text
-https://docs.tickdb.ai/llms.txt
-```
-
-如需包含全部頁面正文的完整版本，請使用：
-
-```text
-https://docs.tickdb.ai/llms-full.txt
-```
+如需簡體中文文檔的完整正文，請使用[全文匯出](https://docs.tickdb.ai/llms-full.txt)。
 
 詳細資訊請訪問 [TickDB AI 接入](https://tickdb.ai/ai-tools)。
 
@@ -157,59 +149,62 @@ https://docs.tickdb.ai/llms-full.txt
 ---
 
 ## 入門指南
-- **快速開始** - 幾分鐘內開始使用
-- **更新日誌** - 版本更新記錄
+
+- [快速開始](./quick-start) - 幾分鐘內開始使用
+- [更新日誌](./release-notes) - 版本更新記錄
 
 ## REST API
 
 ### 通用行情接口
-- **可用交易品種** - 查詢支持的交易品種
-- **行情快照** - 即時行情快照
-- **K 線查詢** - 按週期和時間範圍查詢 K 線數據
-- **實時 K 線** - 當前週期正在形成的 K 線數據
-- **盤口深度** - 即時買賣盤口數據
-- **逐筆成交** - 逐筆成交記錄
+
+- [可用交易品種](./rest/api_symbols) - 查詢支持的交易品種
+- [行情快照](./rest/api_ticker) - 即時行情快照
+- [K 線查詢](./rest/api_kline) - 按週期和時間範圍查詢 K 線數據
+- [實時 K 線](./rest/api_kline_latest) - 當前週期正在形成的 K 線數據
+- [盤口深度](./rest/api_depth) - 即時買賣盤口數據
+- [逐筆成交](./rest/api_trades) - 逐筆成交記錄
 
 ### 股票市場接口
 
 #### 全量行情
-A股、港股和美股全市場行情快照
+[A 股](./rest/api_ticker_cn_stock)、[港股](./rest/api_ticker_hk_stock)和[美股](./rest/api_ticker_us_stock)全市場行情快照
 
 #### 個股行情與指標
-股票資訊、當日分時、綜合指標和資金流向
+[股票資訊](./rest/api_stock_info)、當日分時、綜合指標和資金流向
 
 #### 公司概況
-公司資料、高管董事和營收構成
+[公司資料](./rest/fundamentals/api_profile)、高管董事和營收構成
 
 #### 財務報表
-近期、年度和 TTM 財務數據及字段字典
+[近期財務報表](./rest/fundamentals/api_financials_latest)、年度和 TTM 財務數據及[字段字典](./rest/fundamentals/financial_fields_dictionary)
 
 #### 估值與行業
-最新估值、歷史估值、同行比較和行業數據
+[最新估值](./rest/fundamentals/api_valuation_latest)、歷史估值、同行比較和行業數據
 
 #### 分紅與公司行動
-分紅、股息 TTM、股票回購和公司行動
+[分紅](./rest/fundamentals/api_dividends)、股息 TTM、股票回購和公司行動
 
 #### 股東與機構持倉
-股東結構、股東持倉和持股基金
+[股東結構](./rest/fundamentals/api_shareholders_latest)、股東持倉和持股基金
 
 #### 財經日曆
-財報日曆、股息日曆、拆股日曆、新股日曆及其他日曆
+[財報日曆](./rest/fundamentals/api_calendar_report)、股息日曆、拆股日曆、新股日曆及其他日曆
 
 #### 市場資訊
-市場狀態、交易時段、交易日曆和個股新聞
+[市場狀態](./rest/fundamentals/api_market_status)、交易時段、交易日曆和個股新聞
 
 ## WebSocket 文檔
 
 ### 最佳實踐
-WebSocket 連線、壓縮、心跳與斷線重連
+[WebSocket 連線、壓縮、心跳與斷線重連](./websocket/websocket_quickstart)
 
 ### Playground
-直接在七個頻道頁面查看訂閱方式與消息格式，包括 A 股、港股、美股全量行情及 ticker、depth、trade、ping。
+直接在七個頻道頁面查看訂閱方式與消息格式，包括 [A 股](./websocket/ticker_cn_stock)、[港股](./websocket/ticker_hk_stock)、[美股](./websocket/ticker_us_stock)全量行情及 [ticker](./websocket/ticker)、[depth](./websocket/depth)、[trade](./websocket/trade)、[ping](./websocket/ping)。
 
 ## 參考
-- **數據規範** - 交易品種命名與格式
-- **錯誤碼說明** - 錯誤碼與處理方式
+
+- [數據規範](./data-specification) - 交易品種命名與格式
+- [錯誤碼說明](./errors) - 錯誤碼與處理方式
 
 ---
 

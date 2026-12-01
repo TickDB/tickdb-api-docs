@@ -93,7 +93,7 @@ Configuration example (Claude, path: `~/.claude/settings.json`):
 - Hosted at mcp.tickdb.ai, no self-deployment needed
 - HTTPS + Header authentication
 - Compatible with all MCP protocol clients
-- 13 tools available, mapping 1:1 to REST API endpoints
+- Query market quotes, candlestick data, financial statements, and valuations
 
 ### CLI
 
@@ -115,17 +115,9 @@ tickdb ticker BTCUSDT,XAUUSD,AAPL.US
 
 **Documentation Context for AI**
 
-To help an AI assistant understand the TickDB documentation, provide it with the following URL:
+Give your AI assistant the [English documentation index](https://docs.tickdb.ai/_llms/en.txt) for links to individual pages. The [main index](https://docs.tickdb.ai/llms.txt) also lists the other documentation languages.
 
-```text
-https://docs.tickdb.ai/llms.txt
-```
-
-For the complete version containing all page content, use:
-
-```text
-https://docs.tickdb.ai/llms-full.txt
-```
+The [full-text export](https://docs.tickdb.ai/llms-full.txt) contains the Simplified Chinese documentation.
 
 For more details, visit [TickDB AI Access](https://tickdb.ai/ai-tools).
 
@@ -157,59 +149,62 @@ For more details, visit [TickDB AI Access](https://tickdb.ai/ai-tools).
 ---
 
 ## Getting Started
-- **Quick Start** - Get up and running in minutes
-- **Changelog** - Version update history
+
+- [Quick Start](./quick-start) - Get up and running in minutes
+- [Changelog](./release-notes) - Version update history
 
 ## REST API
 
 ### Market Data APIs
-- **Available Symbols** - Query supported trading symbols
-- **Ticker Snapshot** - Real-time market ticker data
-- **Candlestick Data** - Query candlesticks by interval and time range
-- **Latest Candlesticks** - Get the latest candlestick for multiple symbols
-- **Order Book** - Real-time order book depth data
-- **Tick-by-Tick Trades** - Individual trade executions
+
+- [Available Symbols](./rest/api_symbols) - Query supported trading symbols
+- [Ticker Snapshot](./rest/api_ticker) - Real-time market ticker data
+- [Candlestick Data](./rest/api_kline) - Query candlesticks by interval and time range
+- [Latest Candlesticks](./rest/api_kline_latest) - Get the latest candlestick for multiple symbols
+- [Order Book](./rest/api_depth) - Real-time order book depth data
+- [Tick-by-Tick Trades](./rest/api_trades) - Individual trade executions
 
 ### Stock Market APIs
 
 #### Full-Market Data
-Complete A-share, Hong Kong stock, and US stock market snapshots
+Complete [A-share](./rest/api_ticker_cn_stock), [Hong Kong stock](./rest/api_ticker_hk_stock), and [US stock](./rest/api_ticker_us_stock) market snapshots
 
 #### Stock Quotes and Metrics
-Stock information, intraday data, comprehensive metrics, and capital flow
+[Stock information](./rest/api_stock_info), intraday data, comprehensive metrics, and capital flow
 
 #### Company Overview
-Company profiles, executives and directors, and revenue breakdowns
+[Company profiles](./rest/fundamentals/api_profile), executives and directors, and revenue breakdowns
 
 #### Financial Statements
-Recent, annual, and TTM financial data and field dictionary
+[Recent financial statements](./rest/fundamentals/api_financials_latest), annual and TTM financial data, and the [field dictionary](./rest/fundamentals/financial_fields_dictionary)
 
 #### Valuation and Industries
-Latest and historical valuation, peer comparison, and industry data
+[Latest valuations](./rest/fundamentals/api_valuation_latest), historical valuation, peer comparison, and industry data
 
 #### Dividends and Corporate Actions
-Dividends, dividend TTM, share buybacks, and corporate actions
+[Dividends](./rest/fundamentals/api_dividends), dividend TTM, share buybacks, and corporate actions
 
 #### Shareholders and Institutional Holdings
-Shareholder structure, shareholder holdings, and funds holding a stock
+[Shareholder structure](./rest/fundamentals/api_shareholders_latest), shareholder holdings, and funds holding a stock
 
 #### Financial Calendar
-Earnings Calendar, Dividend Calendar, Stock Split Calendar, IPO Calendar, and Other Calendar Events
+[Earnings Calendar](./rest/fundamentals/api_calendar_report), Dividend Calendar, Stock Split Calendar, IPO Calendar, and Other Calendar Events
 
 #### Market Information
-Market status, trading sessions, trading calendar, and stock news
+[Market status](./rest/fundamentals/api_market_status), trading sessions, trading calendar, and stock news
 
 ## WebSocket Docs
 
 ### Best Practices
-WebSocket connections, compression, heartbeats, and reconnection
+[WebSocket connections, compression, heartbeats, and reconnection](./websocket/websocket_quickstart)
 
 ### Playground
-View subscription steps and message formats directly on seven channel pages: A-share, Hong Kong stock, and US stock full-market quotes, plus ticker, depth, trade, and ping.
+View subscription steps and message formats for full-market quotes in [A-shares](./websocket/ticker_cn_stock), [Hong Kong stocks](./websocket/ticker_hk_stock), and [US stocks](./websocket/ticker_us_stock), or open the [ticker](./websocket/ticker), [depth](./websocket/depth), [trade](./websocket/trade), or [ping](./websocket/ping) channel.
 
 ## Reference
-- **Data Specification** - Symbol naming and formats
-- **Error Codes** - Error codes and handling
+
+- [Data Specification](./data-specification) - Symbol naming and formats
+- [Error Codes](./errors) - Error codes and handling
 
 ---
 

@@ -1,9 +1,9 @@
 ---
 title: Quick Start
-description: Get up and running with TickDB in minutes.
+description: Create a TickDB API key, authenticate with the X-API-Key header, and use cURL to query Hong Kong and US stock quotes.
 ---
 
-This guide helps you get started with TickDB in under 10 minutes.
+Get the latest quotes for Tencent (`700.HK`) and Apple (`AAPL.US`) in one REST request. See the [ticker reference](./rest/api_ticker) for the full list of response fields.
 
 ## Step 1: Create an API Key
 

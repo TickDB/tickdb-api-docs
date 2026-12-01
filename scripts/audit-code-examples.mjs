@@ -57,12 +57,27 @@ function check(block) {
   }
 }
 
+const wsCompressionGuide = '资料/A股全量行情-Node.js压缩示例.md';
+const httpCompressionGuide = '资料/A股全量行情-HTTP-Node.js压缩示例.md';
 const standaloneDocs = [
   'README.md', 'README.en.md', 'README.zh-Hant.md',
-  '资料/A股全量行情-Node.js压缩示例.md',
-  '资料/A股全量行情-HTTP-Node.js压缩示例.md',
+  ...[wsCompressionGuide, httpCompressionGuide].filter((filename) => fs.existsSync(filename)),
 ];
 const all = [...roots.flatMap((root) => walk(root)), ...standaloneDocs].flatMap(blocks);
+
+function compressionExamples(guide, page, codeMarker) {
+  const filenames = standaloneDocs.includes(guide) ? [guide] : roots.map((root) => path.join(root, page));
+  return filenames.map((filename) => {
+    const example = all.find((block) => block.filename === filename &&
+      block.language === 'javascript' && block.code.includes(codeMarker));
+    if (!example) throw new Error(`${filename}: missing JavaScript compression example (${codeMarker})`);
+    return example;
+  });
+}
+
+const wsCompressionExamples = compressionExamples(wsCompressionGuide, 'websocket/ticker_cn_stock.mdx', 'perMessageDeflate');
+compressionExamples(httpCompressionGuide, 'rest/api_ticker_cn_stock.md', 'gunzipSync');
+
 if (process.argv.includes('--live-ws')) {
   if (!process.env.TICKDB_API_KEY) throw new Error('TICKDB_API_KEY is required');
   const selected = all.filter((block) => block.filename.startsWith('zh-Hans') && block.language === 'javascript' && /websocket[\\/]ticker_.*_stock\.mdx$/.test(block.filename));
@@ -88,7 +103,7 @@ if (process.argv.includes('--live-ws')) {
 }
 if (process.argv.includes('--live-ws-standalone')) {
   if (!process.env.TICKDB_API_KEY) throw new Error('TICKDB_API_KEY is required');
-  const block = all.find((item) => item.filename === '资料/A股全量行情-Node.js压缩示例.md' && item.language === 'javascript' && item.code.includes('new WebSocket'));
+  const block = wsCompressionExamples[0];
   const instrument = '\nconsole.log = () => {}; ws.on("open", () => console.error("AUDIT_OPEN")); ws.on("message", (raw) => { const value = JSON.parse(raw.toString()); const items = Array.isArray(value) ? value : [value]; if (items.some((item) => item.cmd === "ticker")) { console.error("AUDIT_TICKER"); process.exit(0); } }); setTimeout(() => process.exit(2), 20000);';
   const result = spawnSync(process.execPath, ['-e', block.code + instrument], {
     cwd: process.cwd(), env: process.env, encoding: 'utf8', timeout: 25000,

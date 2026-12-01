@@ -7,6 +7,36 @@
     {
       "source": "/",
       "destination": "/zh-Hans/index"
+    },
+    {
+      "source": "/zh-Hans/getting-started",
+      "destination": "/zh-Hans/quick-start",
+      "permanent": true
+    },
+    {
+      "source": "/zh-Hans/getting-started.md",
+      "destination": "/zh-Hans/quick-start.md",
+      "permanent": true
+    },
+    {
+      "source": "/zh-Hant/getting-started",
+      "destination": "/zh-Hant/quick-start",
+      "permanent": true
+    },
+    {
+      "source": "/zh-Hant/getting-started.md",
+      "destination": "/zh-Hant/quick-start.md",
+      "permanent": true
+    },
+    {
+      "source": "/en/getting-started",
+      "destination": "/en/quick-start",
+      "permanent": true
+    },
+    {
+      "source": "/en/getting-started.md",
+      "destination": "/en/quick-start.md",
+      "permanent": true
     }
   ],
   "colors": {

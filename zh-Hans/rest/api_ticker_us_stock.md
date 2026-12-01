@@ -1,5 +1,5 @@
 ---
-title: 美股全量行情
+title: 美股全量行情快照（REST）
 description: 获取美股市场当前全量行情快照。
 openapi: "openapi.yaml GET /v1/market/ticker/us-stock"
 contextual:
@@ -23,6 +23,7 @@ contextual:
 ## 注意事项
 
 - 无需传入请求参数，一次返回当前可用的全部行情记录，不分页。
+- 如需持续接收行情更新，请参阅[美股全量行情订阅（WebSocket）](../websocket/ticker_us_stock)。
 - 响应数据量较大，客户端必须启用 HTTP 响应压缩，并声明支持 `gzip`、`br` 或 `zstd` 中的至少一种格式；未启用压缩时可能返回 `406`。
 - `timestamp` 为每条行情的数据时间，使用 Unix 毫秒时间戳。
 - 除 `symbol`、`last_price` 和 `timestamp` 外，其余字段根据产品和行情数据可用性返回。

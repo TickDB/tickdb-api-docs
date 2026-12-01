@@ -18,8 +18,12 @@ contextual:
 | Full-Market Plans (A-Shares, HK Stocks, US Stocks) | ✅ |
 | Enterprise | ✅ |
 
+### Can I query historical candlesticks by date on the Free plan?
+
+The Free plan returns recent candlesticks. Omit `start_time` and `end_time` from the request. The Free plan does not support custom date ranges.
+
 ## Notes
-- The Free plan can query candlesticks but cannot specify a time range with `start_time` or `end_time`.
+
 - The last candlestick in the result may still be forming; its price and volume may continue to change.
 - Suitable for technical indicator calculations. For stock-data archiving or strategy backtesting, record the query time and adjustment mode; if you store unadjusted candlesticks, use [Adjustment Factors](./api_ex_factors) to generate adjusted prices as needed. Historical adjusted prices may change after corporate actions or data updates.
 - To get the latest candlestick for multiple symbols in one request, use [Latest Candlesticks](./api_kline_latest).

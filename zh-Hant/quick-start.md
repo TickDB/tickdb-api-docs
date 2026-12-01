@@ -1,17 +1,17 @@
 ---
 title: 快速開始
-description: 在幾分鐘內開始使用 TickDB。
+description: 建立 TickDB API 金鑰，透過 X-API-Key 請求標頭驗證身分，並使用 cURL 查詢港股和美股的行情快照。
 ---
 
-本指南幫助您在 10 分鐘內開始使用 TickDB。
+以下用一次 REST 請求取得騰訊控股（`700.HK`）和蘋果（`AAPL.US`）的最新報價。完整欄位見[行情快照](./rest/api_ticker)。
 
-## 步驟 1：創建 API 密鑰
+## 步驟 1：建立 API 金鑰
 
-在 https://tickdb.ai 註冊並從控制台創建 API 密鑰。
+在 https://tickdb.ai 註冊後，從控制台建立 API 金鑰。
 
-## 步驟 2：身份驗證
+## 步驟 2：身分驗證
 
-TickDB 使用 API 密鑰身份驗證。所有 REST API 請求必須包含以下請求頭：
+所有 TickDB REST API 請求都必須透過以下標頭傳送 API 金鑰：
 
 ```http
 X-API-Key: YOUR_API_KEY

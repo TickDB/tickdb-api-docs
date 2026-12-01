@@ -1,5 +1,5 @@
 ---
-title: 美股全量行情
+title: 美股全量行情訂閱（WebSocket）
 asyncapi: "/asyncapi.zh-Hant.json ticker_us_stock"
 contextual:
   options:
@@ -130,7 +130,7 @@ ws.on("error", console.error);
 
 - 首次訂閱會收到當前全量快照，快照可能分為多個數組依次發送。
 - 完成初始快照後，只推送發生變化的行情，仍使用相同的數組格式。
-- 行情欄位與相應 REST 全量介面一致：[美股全量行情](../rest/api_ticker_us_stock)。
+- 推送的行情欄位與[美股全量行情快照（REST）](../rest/api_ticker_us_stock)相同。
 - 同一連接訂閱某個市場的全量行情後，該市場已有的單個股票訂閱會被取消，避免重復推送。
 
 ## 取消訂閱

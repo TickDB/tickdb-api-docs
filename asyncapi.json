@@ -438,6 +438,7 @@
     },
     "ticker": {
       "address": "/v1/realtime",
+      "description": "订阅一个或多个交易品种的实时行情。每条更新包含最新价和毫秒级 Unix 时间戳。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -651,6 +652,7 @@
     },
     "depth": {
       "address": "/v1/realtime",
+      "description": "订阅实时盘口深度。买盘和卖盘的每个档位都包含价格和数量。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -827,6 +829,7 @@
     },
     "trade": {
       "address": "/v1/realtime",
+      "description": "订阅指定交易品种的逐笔成交，获取每笔成交的价格、数量和时间戳。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -1073,6 +1076,7 @@
     },
     "ping": {
       "address": "/v1/realtime",
+      "description": "发送 ping 命令检查 WebSocket 连接。服务端返回 pong 和毫秒级 Unix 时间戳。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"

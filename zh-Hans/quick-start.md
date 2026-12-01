@@ -1,9 +1,9 @@
 ---
 title: 快速开始
-description: 在几分钟内开始使用 TickDB。
+description: 创建 TickDB API 密钥，通过 X-API-Key 请求头鉴权，用 cURL 查询港股和美股的行情快照。
 ---
 
-本指南帮助您在 10 分钟内开始使用 TickDB。
+下面用一次 REST 请求获取腾讯控股（`700.HK`）和苹果（`AAPL.US`）的最新报价。完整字段见[行情快照](./rest/api_ticker)。
 
 ## 步骤 1：创建 API 密钥
 
