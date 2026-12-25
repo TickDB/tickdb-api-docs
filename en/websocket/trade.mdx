@@ -19,7 +19,7 @@ contextual:
 
 ## Supported Markets
 
-Supported markets: US Stocks, HK Stocks, A-Shares, China Futures, Hong Kong Futures, Crypto
+Supported markets: US Stocks, HK Stocks, A-Shares, China Futures, Hong Kong Futures, US Futures, Crypto
 
 ## Subscribe
 
@@ -33,7 +33,17 @@ Supported markets: US Stocks, HK Stocks, A-Shares, China Futures, Hong Kong Futu
 }
 ```
 
-> `type` applies to every symbol in that subscription. Omit it when subscribing to mixed product types. If a symbol is ambiguous, split the request by product type and pass the corresponding value.
+> `type` applies to every symbol in the request. Omit it when subscribing to mixed product types. If a symbol is ambiguous, split the request by product type and pass the corresponding value.
+
+### Subscribe to US Futures
+
+Connect to `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`.
+
+> US futures contracts expire. Replace `ESH7` with the symbol of an unexpired contract from the [product catalog](../rest/api_symbols). When you roll to a new contract, subscribe with the new symbol. Use the old symbol to unsubscribe from the previous contract.
+
+```json
+{"cmd":"subscribe","data":{"channel":"trade","symbols":["ESH7"],"type":"futures"}}
+```
 
 ## Unsubscribe
 
@@ -45,6 +55,12 @@ Supported markets: US Stocks, HK Stocks, A-Shares, China Futures, Hong Kong Futu
     "symbols": ["700.HK"]
   }
 }
+```
+
+### Unsubscribe from US Futures
+
+```json
+{"cmd":"unsubscribe","data":{"channel":"trade","symbols":["ESH7"],"type":"futures"}}
 ```
 
 ## Server Response
@@ -121,17 +137,39 @@ China futures may also include position metadata:
 }
 ```
 
+### US Futures
+
+For US futures, each message carries exactly one trade object in `data.trades`. The trade object omits `side`.
+
+```json
+{
+  "cmd": "trade",
+  "data": {
+    "symbol": "ESH7",
+    "type": "futures",
+    "trades": [
+      {
+        "id": "example-trade-id",
+        "price": "7490.25",
+        "quantity": "3",
+        "timestamp": 1798136099535
+      }
+    ]
+  }
+}
+```
+
 ### Fields
 
 | Field | Type | Description |
 |------|------|-------------|
 | data.symbol | string | Trading symbol |
 | data.type | string | Product type |
-| data.trades | array | Trade records; returned for HK stocks, US stocks, and cryptocurrencies |
+| data.trades | array | Trade records for HK stocks, US stocks, US futures, and cryptocurrencies |
 | data.trades[].id | string | Trade ID |
 | data.trades[].price | string | Trade price |
 | data.trades[].quantity | string | Trade quantity |
-| data.trades[].side | string | `buy`, `sell`, or `neutral` |
+| data.trades[].side | string | Optional trade side, with values `buy`, `sell`, or `neutral` when supplied |
 | data.trades[].timestamp | int | Trade timestamp in milliseconds |
 | data.id | string | Trade ID; returned for Hong Kong futures |
 | data.price | string | Single-trade price; returned for A-shares, China futures, and Hong Kong futures |

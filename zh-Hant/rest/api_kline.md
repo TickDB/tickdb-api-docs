@@ -28,6 +28,7 @@ contextual:
 - 適用於技術指標計算。股票數據歸檔或策略回測時，建議記錄查詢時間與復權方式；如保存未復權 K 線，可參考[復權因子](./api_ex_factors)動態生成復權價格。復權歷史價格可能隨公司行動或數據更新調整。
 - 若需一次查詢多個代碼各自的最新 K 線，請使用[實時 K 線](./api_kline_latest)。
 - A股、港股和美股統一支持不復權、前復權和後復權
+- 查詢美國期貨 K 線時使用 `type=futures` 和 `adjust=none`。
 
 ## 支持的市場
 
@@ -39,6 +40,7 @@ contextual:
 | 美股 | AAPL.US, TSLA.US, MSFT.US |
 | 港股 | 700.HK, 9988.HK, 3690.HK |
 | A股 | 600519.SH, 000001.SZ, 920186.BJ |
+| 美國期貨 | ESH7, CLG7, GCG7, ZNH7 |
 | 中國期貨 | BU2609, IC2606, AP8888 |
 | 香港期貨 | HSI8888, MHI8888, HTI8888 |
 | 加密貨幣 | BTCUSDT, ETHUSDT, ADAUSDT |
@@ -71,7 +73,16 @@ contextual:
 | start_time | 否 | 開始時間戳（毫秒） |
 | end_time | 否 | 結束時間戳（毫秒） |
 | type | 否 | 產品類型，可選。代碼無歧義時無需傳遞；若返回 `AMBIGUOUS_SYMBOL` 錯誤，按提示傳入對應值即可。可選值：`stock`、`indices`、`crypto`、`forex`、`futures` |
-| adjust | 否 | 復權方式，適用於 A 股、港股和美股。可選值：`none` 不復權、`forward` 前復權、`backward` 後復權；不傳時默認不復權（`none`） |
+| adjust | 否 | 復權方式，適用於 A 股、港股和美股。可選值：`none` 不復權、`forward` 前復權、`backward` 後復權；不傳時默認不復權（`none`）。美國期貨使用 `adjust=none`。 |
+
+## 美國期貨請求範例
+
+> 美國期貨合約有到期日，範例代碼僅供參考。查詢前請從[產品目錄](./api_symbols)選擇未到期的合約，換月後更新請求中的代碼。
+
+```bash
+curl -H "X-API-Key: <YOUR_API_KEY>" \
+  "https://api.tickdb.ai/v1/market/kline?symbol=ESH7&type=futures&interval=1m&adjust=none&limit=3"
+```
 
 ## 返回字段說明
 
@@ -89,4 +100,4 @@ contextual:
 | └─ close | 收盤價 |
 | └─ volume | 成交量 |
 | └─ quote_volume | 成交額，期貨通常不返回 |
-| └─ open_interest | 持倉量，僅期貨返回 |
+| └─ open_interest | 持倉量。適用的期貨市場提供相關資料時返回。 |

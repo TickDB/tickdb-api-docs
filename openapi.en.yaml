@@ -567,6 +567,82 @@ components:
           type: integer
           const: 0
           description: Business status code; `0` means success.
+    LiveSubscriptions:
+      type: object
+      required:
+        - api_key_id
+        - connection_count
+        - subscription_count
+        - connections
+      properties:
+        api_key_id:
+          type: string
+          description: ID of the API key used for this request.
+        connection_count:
+          type: integer
+          minimum: 0
+          description: Number of open connections, including those with no subscriptions.
+        subscription_count:
+          type: integer
+          minimum: 0
+          description: Entry count including registrations in progress. The total under `data` is the sum of the counts on individual connections.
+        connections:
+          type: array
+          description: Open connections. When none are open, the list is `[]` and both counts are zero.
+          items:
+            $ref: "#/components/schemas/LiveConnection"
+    LiveConnection:
+      type: object
+      required:
+        - connection_id
+        - subscription_count
+        - subscriptions
+      properties:
+        connection_id:
+          type: string
+          description: Connection ID from the WebSocket connection confirmation.
+        subscription_count:
+          type: integer
+          minimum: 0
+          description: Entry count including registrations in progress. The total under `data` is the sum of the counts on individual connections.
+        subscriptions:
+          type: array
+          description: Subscriptions on this connection. Unsubscribing from all leaves the connection open with an empty list.
+          items:
+            $ref: "#/components/schemas/LiveSubscription"
+    LiveSubscription:
+      type: object
+      required:
+        - channel
+        - status
+      oneOf:
+        - required:
+            - symbol
+        - required:
+            - universe
+      not:
+        required:
+          - universe
+          - type
+      properties:
+        symbol:
+          type: string
+          description: Public symbol for an individual subscription, such as `700.HK`.
+        type:
+          type: string
+          description: Product type for an individual symbol, such as `stock`.
+        universe:
+          type: string
+          description: Full-market identifier such as `CN_Stock`, `HK_Stock`, or `US_Stock`. These entries omit `symbol` and `type`.
+        channel:
+          type: string
+          description: Subscribed channel, such as `ticker`, `depth`, or `trade`.
+        status:
+          type: string
+          enum:
+            - subscribing
+            - subscribed
+          description: "`subscribing` means registration is in progress. `subscribed` means registration is complete."
     APIKeyStatusEnvelope:
       allOf:
         - $ref: "#/components/schemas/SuccessEnvelope"
@@ -2606,6 +2682,76 @@ paths:
           $ref: "#/components/responses/APIKeyStatusResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /v1/connections/subscriptions:
+    get:
+      tags:
+        - account
+      summary: WebSocket Subscriptions
+      description: See the symbols, markets, channels, and subscription status on each open WebSocket connection for the current API key.
+      operationId: getLiveSubscriptions
+      responses:
+        "200":
+          description: Successful response.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    required:
+                      - data
+                    properties:
+                      message:
+                        type: string
+                      data:
+                        $ref: "#/components/schemas/LiveSubscriptions"
+              example:
+                code: 0
+                message: success
+                data:
+                  api_key_id: example-key-id
+                  connection_count: 2
+                  subscription_count: 3
+                  connections:
+                    - connection_id: conn-a
+                      subscription_count: 2
+                      subscriptions:
+                        - symbol: 700.HK
+                          type: stock
+                          channel: depth
+                          status: subscribing
+                        - symbol: 700.HK
+                          type: stock
+                          channel: ticker
+                          status: subscribed
+                    - connection_id: conn-b
+                      subscription_count: 1
+                      subscriptions:
+                        - universe: US_Stock
+                          channel: ticker
+                          status: subscribed
+        "503":
+          description: Complete subscription state is unavailable. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+              example:
+                code: SUBSCRIPTIONS_UNAVAILABLE
+                error: SUBSCRIPTIONS_UNAVAILABLE
+                message: Live subscription state is unavailable; please retry
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+      x-codeSamples:
+        - lang: console
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/connections/subscriptions' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/ticker:
     get:
       summary: Ticker Snapshot
@@ -2677,7 +2823,7 @@ paths:
                           description: Product type; returned when the type can be resolved
                         category:
                           type: string
-                          description: A-share product category, such as `sh_stock`, `sz_stock`, `bj_stock`, `etf`, `cn_bond`, or `cn_index`; returned only for A-share products when category information is available
+                          description: A-share product category (for example `sh_stock`, `sz_stock`, `bj_stock`, `etf`, `cn_bond`, or `cn_index`), when available. US futures also return the field when category data is available, for example `equity` or `energy`.
                         last_price:
                           type: string
                           description: Last traded price
@@ -2686,7 +2832,7 @@ paths:
                           description: Open price; returned when the statistic is available. It normally represents the current trading day or session for traditional markets and the applicable statistics window for crypto
                         prev_close:
                           type: string
-                          description: Previous close or reference price; returned when available. It normally represents the previous trading day or session for traditional markets and the applicable statistics window for crypto
+                          description: Previous close or reference price; returned when available. It normally represents the previous trading day or session for traditional markets and the applicable statistics window for crypto. When available for US futures, `prev_close` is the settlement price from the previous trading session.
                         bid_price:
                           type: string
                           description: Best bid price; returned when order-book quotes are available
@@ -2749,7 +2895,7 @@ paths:
                               description: Lowest price
                             prev_close:
                               type: string
-                              description: Previous close or reference price; returned when available. It normally represents the previous trading day or session for traditional markets and the applicable statistics window for crypto
+                              description: Pre-market reference close.
                         post_market_quote:
                           type: object
                           description: Post-market quote object; returned for products with extended-hours trading, such as US stocks, when post-market data is available
@@ -2784,7 +2930,7 @@ paths:
                               description: Lowest price
                             prev_close:
                               type: string
-                              description: Previous close or reference price; returned when available. It normally represents the previous trading day or session for traditional markets and the applicable statistics window for crypto
+                              description: Post-market reference close.
                         overnight_quote:
                           type: object
                           description: Overnight quote object; returned for products with extended-hours trading, such as US stocks, when overnight data is available
@@ -2819,7 +2965,7 @@ paths:
                               description: Lowest price
                             prev_close:
                               type: string
-                              description: Previous close or reference price; returned when available. It normally represents the previous trading day or session for traditional markets and the applicable statistics window for crypto
+                              description: Overnight reference close.
                     example:
                       - symbol: 700.HK
                         last_price: "543"
@@ -2839,9 +2985,10 @@ paths:
                         timestamp: 1773259201000
       x-codeSamples:
         - lang: console
+          label: type=futures
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=700.HK%2CAAPL.US' \
-              --header "X-API-Key: $TICKDB_API_KEY"
+            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=ESH7%2CCLG7%2CGCG7%2CZNH7&type=futures' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/ticker/cn-stock:
     get:
       summary: Full A-Share Market Tickers
@@ -2984,7 +3131,7 @@ paths:
         - name: adjust
           in: query
           required: false
-          description: "Price adjustment for A-shares, HK stocks, and US stocks: `none` (unadjusted), `forward`, or `backward`. If omitted, prices are unadjusted (`none`)"
+          description: "Price adjustment for A-shares, HK stocks, and US stocks: `none` (unadjusted), `forward`, or `backward`. If omitted, prices are unadjusted (`none`). US futures use `adjust=none`."
           schema:
             type: string
             enum:
@@ -3054,7 +3201,7 @@ paths:
                               description: Trading amount; normally omitted for futures
                             open_interest:
                               type: string
-                              description: Open interest; returned for futures
+                              description: Open interest, returned when data is available for the applicable futures market.
                         example:
                           - time: 1773291600000
                             open: "545.5"
@@ -3065,9 +3212,10 @@ paths:
                             quote_volume: "842560983.33"
       x-codeSamples:
         - lang: console
+          label: type=futures
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=700.HK&interval=1h' \
-              --header "X-API-Key: $TICKDB_API_KEY"
+            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=ESH7&type=futures&interval=1m&adjust=none&limit=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/depth:
     get:
       summary: Order Book
@@ -3127,7 +3275,7 @@ paths:
                         example: 1768274016162
                       bids:
                         type: array
-                        description: Bid array, each element is [price, quantity]
+                        description: Bid array, each element is [price, quantity]. US futures return up to one level.
                         items:
                           type: array
                           items:
@@ -3139,7 +3287,7 @@ paths:
                             - "40800"
                       asks:
                         type: array
-                        description: Ask array, each element is [price, quantity]
+                        description: Ask array, each element is [price, quantity]. US futures return up to one level.
                         items:
                           type: array
                           items:
@@ -3151,35 +3299,35 @@ paths:
                             - "50700"
       x-codeSamples:
         - lang: console
+          label: type=futures
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=700.HK' \
-              --header "X-API-Key: $TICKDB_API_KEY"
+            curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=ESH7&type=futures' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/trades:
     get:
       summary: Tick-by-Tick Trades
-      description: Retrieve tick-by-tick trade executions for a trading symbol.
+      description: Get recent trades or historical tick-by-tick trades for China and US futures.
       parameters:
         - name: symbol
           in: query
           required: true
-          description: Trading symbol code
+          description: Trading symbol. For China futures, use a delivery month contract such as `TL2703` or a main continuous contract such as `TL8888`. For US futures, use the original contract symbol from the catalog, such as `ESH7`.
           schema:
             type: string
-            default: 700.HK
-            example: 700.HK
+            example: TL8888
         - name: limit
           in: query
           required: false
-          description: Number of trades, default 100, max 1000
+          description: Number of trades to return. Recent trades default to 100 and return up to 1,000. Historical China and US futures trades default to 1,000 and return up to 10,000.
           schema:
             type: integer
             minimum: 1
-            maximum: 1000
+            maximum: 10000
             example: 100
         - name: type
           in: query
           required: false
-          description: "Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures`"
+          description: "Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures`. Pass `futures` for China and US futures historical trades."
           schema:
             type: string
             enum:
@@ -3188,7 +3336,34 @@ paths:
               - crypto
               - forex
               - futures
-            example: stock
+            example: futures
+        - name: date
+          in: query
+          required: false
+          description: Historical date (`YYYYMMDD`). Use the exchange trading day for China futures and the trading session end date for US futures. Omit `start_time` and `end_time` when using `date`.
+          schema:
+            type: string
+            pattern: ^[0-9]{8}$
+        - name: start_time
+          in: query
+          required: false
+          description: Inclusive start of a historical range for China and US futures, in RFC 3339 or Unix milliseconds. Supply with `end_time` and omit `date`.
+          schema:
+            oneOf:
+              - type: string
+                format: date-time
+              - type: integer
+                format: int64
+        - name: end_time
+          in: query
+          required: false
+          description: Inclusive end in RFC 3339 or Unix milliseconds. Supply with `start_time` and use a later time. For China futures, the dates in Beijing time must be at most 365 days apart. For US futures, elapsed time cannot exceed 365 × 24 hours.
+          schema:
+            oneOf:
+              - type: string
+                format: date-time
+              - type: integer
+                format: int64
       responses:
         "200":
           description: Successful response.
@@ -3220,6 +3395,7 @@ paths:
                         example: futures
                       trades:
                         type: array
+                        description: Historical trades for China and US futures are sorted by execution time in ascending order. A period with no trades returns HTTP 200 with `data.trades` set to `[]`.
                         items:
                           type: object
                           properties:
@@ -3231,6 +3407,7 @@ paths:
                               example: "4315.00"
                             quantity:
                               type: string
+                              description: Trade quantity. Historical China futures trades use lots.
                               example: "2"
                             side:
                               type: string
@@ -3238,19 +3415,27 @@ paths:
                                 - buy
                                 - sell
                                 - neutral
+                                - unknown
+                              description: Optional trade direction, `buy`, `sell` or `neutral`. Historical China futures trades use `unknown` when direction is unavailable. US futures omit this field.
                               example: sell
                             timestamp:
                               type: integer
+                              format: int64
+                              description: Trade execution time (milliseconds, UTC)
                               example: 1703123456789
+                            time_precision:
+                              type: string
+                              description: Historical China futures trades return `second`, indicating one-second timestamp precision.
+                              example: second
                             open_interest_change:
                               type:
                                 - integer
                                 - "null"
-                              description: Change in open interest; futures only
+                              description: Change in open interest, returned when data is available for the applicable futures market.
                               example: 0
                             position_effect:
                               type: string
-                              description: Position effect; futures only; see values below
+                              description: Position effect, returned when data is available for the applicable futures market. See values below.
                               enum:
                                 - long_open
                                 - short_open
@@ -3261,15 +3446,105 @@ paths:
                                 - long_transfer
                                 - short_transfer
                               example: short_transfer
+              examples:
+                usFuturesByRange:
+                  summary: US futures history by time range
+                  description: Response excerpt with an illustrative trade ID.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: ESZ6
+                      type: futures
+                      trades:
+                        - id: example-trade-id
+                          price: "7357.75"
+                          quantity: "1"
+                          timestamp: 1796394607000
+                chinaFuturesByDate:
+                  summary: China futures history by trading day
+                  description: Response excerpt with an illustrative trade ID.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: TL8888
+                      type: futures
+                      trades:
+                        - id: example-trade-id
+                          price: "119.49"
+                          quantity: "2"
+                          side: buy
+                          timestamp: 1796973299000
+                          time_precision: second
+                recentChinaFutures:
+                  summary: Recent China futures trades
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: BU2609
+                      type: futures
+                      trades:
+                        - id: 1703123456789_0
+                          price: "4315.00"
+                          quantity: "2"
+                          side: sell
+                          timestamp: 1703123456789
+                          open_interest_change: 0
+                          position_effect: short_transfer
+                recentUSFutures:
+                  summary: Recent US futures trades
+                  description: Response excerpt with an illustrative trade ID.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: ESH7
+                      type: futures
+                      trades:
+                        - id: example-trade-id
+                          price: "7490.25"
+                          quantity: "3"
+                          timestamp: 1798136099535
+                usFuturesByDate:
+                  summary: US futures history by session end date
+                  description: Response excerpt with an illustrative trade ID.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: ESZ6
+                      type: futures
+                      trades:
+                        - id: example-trade-id
+                          price: "7413.5"
+                          quantity: "32"
+                          timestamp: 1796338800000
+                usFuturesEmpty:
+                  summary: US futures history without trades
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: 0AF704
+                      type: futures
+                      trades: []
       x-codeSamples:
         - lang: console
+          label: ESZ6 · start_time + end_time
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=700.HK' \
-              --header "X-API-Key: $TICKDB_API_KEY"
+            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&start_time=2026-12-04T14%3A30%3A07Z&end_time=2026-12-04T14%3A31%3A07Z&limit=25' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: TL8888 · date
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=TL8888&type=futures&date=20261211&limit=1' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/symbols/available:
     get:
       summary: Symbol Query
-      description: Query products supported by TickDB, covering forex, indices, US stocks, HK stocks, A-shares, China futures, Hong Kong futures, and crypto markets, with the product list continuously growing.
+      description: Query products supported by TickDB, covering forex, indices, US stocks, HK stocks, A-shares, futures, and crypto markets, with the product list continuously growing.
       parameters:
         - name: type
           in: query
@@ -3283,7 +3558,7 @@ paths:
               - forex
               - indices
               - futures
-            example: stock
+            example: futures
         - name: market
           in: query
           required: false
@@ -3295,7 +3570,21 @@ paths:
               - US
               - HK
               - CN
-            example: CN
+            example: US
+        - name: exchange
+          in: query
+          required: false
+          description: US futures exchange filter. Values are `CME`, `CBOT`, `NYMEX`, and `COMEX`.
+          schema:
+            type: string
+            example: CME
+        - name: category
+          in: query
+          required: false
+          description: US futures category filter. Values are `energy`, `freight`, `equity`, `metals`, `agricultural`, `weather`, `commodity_index`, `foreign_exchange`, `interest_rate`, and `housing`.
+          schema:
+            type: string
+            example: equity
         - name: limit
           in: query
           required: false
@@ -3305,7 +3594,7 @@ paths:
             minimum: 1
             maximum: 1000
             default: 100
-            example: 50
+            example: 3
         - name: offset
           in: query
           required: false
@@ -3339,6 +3628,7 @@ paths:
                           properties:
                             symbol:
                               type: string
+                              description: Product symbol code
                               example: 000001.SZ
                             name:
                               type: string
@@ -3349,6 +3639,12 @@ paths:
                             type:
                               type: string
                               example: stock
+                            exchange:
+                              type: string
+                              description: Exchange code, such as `CME`, when available in the catalog.
+                            category:
+                              type: string
+                              description: Product category code, such as `equity`, when available in the catalog.
                             currency:
                               type: string
                               example: CNY
@@ -3404,10 +3700,48 @@ paths:
                           count:
                             type: integer
                             example: 10
+              examples:
+                usFuturesCmeEquity:
+                  summary: US futures filtered by CME and equity
+                  description: Response excerpt showing catalog codes and pagination.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: 2GTH7
+                          market: US
+                          type: futures
+                          exchange: CME
+                          category: equity
+                          is_active: true
+                        - symbol: 2GTM7
+                          market: US
+                          type: futures
+                          exchange: CME
+                          category: equity
+                          is_active: true
+                        - symbol: 2GTU7
+                          market: US
+                          type: futures
+                          exchange: CME
+                          category: equity
+                          is_active: true
+                      pagination:
+                        limit: 3
+                        offset: 0
+                        total: 1940
+                        count: 3
+      x-codeSamples:
+        - lang: console
+          label: type=futures
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=US&type=futures&exchange=CME&category=equity&limit=3&offset=0' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/kline/latest:
     get:
       summary: Latest Candlesticks
-      description: Get the latest candlestick data (OHLC bars) for multiple symbols; the current bar may still be forming.
+      description: Get the latest candlestick data (OHLC bars) for one or more symbols at a given interval.
       parameters:
         - name: symbols
           in: query
@@ -3453,7 +3787,7 @@ paths:
         - name: adjust
           in: query
           required: false
-          description: "Price adjustment for A-shares, Hong Kong stocks, and US stocks: `none` (unadjusted), `forward`, or `backward`. If omitted, prices are unadjusted (`none`)"
+          description: "Price adjustment for A-shares, Hong Kong stocks, and US stocks: `none` (unadjusted), `forward`, or `backward`. If omitted, prices are unadjusted (`none`). US futures use unadjusted prices (`none`)."
           schema:
             type: string
             enum:
@@ -3503,6 +3837,7 @@ paths:
                           example: none
                         klines:
                           type: array
+                          description: K-line data array. For US futures, this contains the most recent available candle or is empty if no candle is available.
                           items:
                             type: object
                             properties:
@@ -3523,7 +3858,7 @@ paths:
                                 description: Trading amount; normally omitted for futures
                               open_interest:
                                 type: string
-                                description: Open interest; returned for futures
+                                description: Open interest, returned when data is available for the applicable futures market.
                     example:
                       - symbol: AAPL.US
                         interval: 3m
@@ -3575,9 +3910,10 @@ paths:
                     example: Unauthorized
       x-codeSamples:
         - lang: console
+          label: type=futures
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=AAPL.US%2C00700.HK&interval=3m' \
-              --header "X-API-Key: $TICKDB_API_KEY"
+            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=ESH7&type=futures&interval=1m' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/kline/ex-factors:
     get:
       summary: Adjustment Factors

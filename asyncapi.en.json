@@ -3,7 +3,7 @@
   "info": {
     "title": "TickDB WebSocket API",
     "version": "1.0.3",
-    "description": "Unified real-time market data WebSocket API for Forex, indices, US stocks, HK stocks, A-shares, China futures, and Crypto.",
+    "description": "Unified real-time market data WebSocket API for forex, indices, US stocks, HK stocks, A-shares, futures, and crypto.",
     "contact": {
       "email": "support@tickdb.ai"
     }
@@ -508,6 +508,19 @@
           "contentType": "application/json",
           "examples": [
             {
+              "name": "subscribe-us-futures",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
+                }
+              }
+            },
+            {
               "name": "subscribe",
               "payload": {
                 "cmd": "subscribe",
@@ -529,6 +542,19 @@
                   "symbols": [
                     "AAPL.US"
                   ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-futures",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
                 }
               }
             }
@@ -572,7 +598,7 @@
                       "BTCUSDT",
                       "IC2606"
                     ],
-                    "description": "List of trading symbols to subscribe/unsubscribe"
+                    "description": "Symbols to subscribe to or unsubscribe from. US futures contracts expire. Subscribe to the new symbol at rollover and use the old symbol to unsubscribe from the previous contract."
                   },
                   "type": {
                     "type": "string",
@@ -604,6 +630,20 @@
           "summary": "Real-time ticker data pushed from server",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "ticker",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "last_price": "7490.25",
+                  "bid_price": "7490",
+                  "ask_price": "7490.75",
+                  "timestamp": 1798136099535
+                }
+              }
+            },
             {
               "payload": {
                 "cmd": "ticker",
@@ -735,7 +775,7 @@
                   "timestamp": {
                     "type": "integer",
                     "example": 1703123456789,
-                    "description": "Unix timestamp in milliseconds"
+                    "description": "Unix timestamp in milliseconds. For US futures this is the last trade time, which can stay the same when the best bid or ask changes."
                   }
                 },
                 "required": [
@@ -755,7 +795,7 @@
     },
     "depth": {
       "address": "/v1/realtime",
-      "description": "Subscribe to real-time order book updates. Each bid and ask level includes a price and quantity.",
+      "description": "Subscribe to real-time order book updates. Each bid and ask level includes a price and quantity. US futures return up to one level per side.",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -766,6 +806,19 @@
           "summary": "Subscribe or unsubscribe to real-time order book depth updates",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "subscribe-us-futures",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
+                }
+              }
+            },
             {
               "name": "subscribe",
               "payload": {
@@ -788,6 +841,19 @@
                   "symbols": [
                     "AAPL.US"
                   ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-futures",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
                 }
               }
             }
@@ -831,7 +897,7 @@
                       "BTCUSDT",
                       "IC2606"
                     ],
-                    "description": "List of trading symbols to subscribe/unsubscribe"
+                    "description": "Symbols to subscribe to or unsubscribe from. US futures contracts expire. Subscribe to the new symbol at rollover and use the old symbol to unsubscribe from the previous contract."
                   },
                   "type": {
                     "type": "string",
@@ -863,6 +929,29 @@
           "summary": "Real-time order book depth data pushed from server",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "depth",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "bids": [
+                    [
+                      "7490",
+                      "1"
+                    ]
+                  ],
+                  "asks": [
+                    [
+                      "7490.75",
+                      "3"
+                    ]
+                  ],
+                  "timestamp": 1798136100064
+                }
+              }
+            },
             {
               "payload": {
                 "cmd": "depth",
@@ -942,7 +1031,7 @@
                         "0.250"
                       ]
                     ],
-                    "description": "Bid orders [price, quantity]"
+                    "description": "Bid orders [price, quantity]. US futures return up to one bid level."
                   },
                   "asks": {
                     "type": "array",
@@ -964,7 +1053,7 @@
                         "0.320"
                       ]
                     ],
-                    "description": "Ask orders [price, quantity]"
+                    "description": "Ask orders [price, quantity]. US futures return up to one ask level."
                   },
                   "timestamp": {
                     "type": "integer",
@@ -1002,6 +1091,19 @@
           "contentType": "application/json",
           "examples": [
             {
+              "name": "subscribe-us-futures",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
+                }
+              }
+            },
+            {
               "name": "subscribe",
               "payload": {
                 "cmd": "subscribe",
@@ -1023,6 +1125,19 @@
                   "symbols": [
                     "700.HK"
                   ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-futures",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
                 }
               }
             }
@@ -1066,7 +1181,7 @@
                       "BTCUSDT",
                       "IC2606"
                     ],
-                    "description": "List of trading symbols to subscribe/unsubscribe"
+                    "description": "Symbols to subscribe to or unsubscribe from. US futures contracts expire. Subscribe to the new symbol at rollover and use the old symbol to unsubscribe from the previous contract."
                   },
                   "type": {
                     "type": "string",
@@ -1098,6 +1213,24 @@
           "summary": "Real-time trade execution data pushed from server",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "trade",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "trades": [
+                    {
+                      "id": "example-trade-id",
+                      "price": "7490.25",
+                      "quantity": "3",
+                      "timestamp": 1798136099535
+                    }
+                  ]
+                }
+              }
+            },
             {
               "name": "trade-array",
               "payload": {
@@ -1186,7 +1319,7 @@
                                 "sell",
                                 "neutral"
                               ],
-                              "description": "Trade side"
+                              "description": "Trade side, when available"
                             },
                             "timestamp": {
                               "type": "integer",
@@ -1197,7 +1330,61 @@
                             "id",
                             "price",
                             "quantity",
-                            "side",
+                            "timestamp"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "symbol",
+                      "type",
+                      "trades"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "symbol": {
+                        "type": "string",
+                        "example": "ESH7",
+                        "description": "Trading symbol"
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "futures",
+                        "description": "Symbol type"
+                      },
+                      "trades": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 1,
+                        "description": "Each US futures update contains one trade in data.trades. The trade omits side.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "Trade ID"
+                            },
+                            "price": {
+                              "type": "string",
+                              "description": "Trade execution price"
+                            },
+                            "quantity": {
+                              "type": "string",
+                              "description": "Trade quantity"
+                            },
+                            "timestamp": {
+                              "type": "integer",
+                              "description": "Unix timestamp in milliseconds"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "price",
+                            "quantity",
                             "timestamp"
                           ]
                         }
@@ -1248,7 +1435,7 @@
                           "neutral"
                         ],
                         "example": "sell",
-                        "description": "Trade side"
+                        "description": "Trade side, when available"
                       },
                       "timestamp": {
                         "type": "integer",
@@ -1282,7 +1469,6 @@
                       "type",
                       "price",
                       "quantity",
-                      "side",
                       "timestamp"
                     ]
                   }

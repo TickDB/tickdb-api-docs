@@ -34,6 +34,7 @@ contextual:
 | 美股 | AAPL.US, TSLA.US, MSFT.US |
 | 港股 | 700.HK, 9988.HK, 3690.HK |
 | A股 | 600519.SH, 000001.SZ, 920186.BJ |
+| 美國期貨 | ESH7, CLG7, GCG7, ZNH7 |
 | 中國期貨 | BU2609, IC2606, AP8888 |
 | 香港期貨 | HSI8888, MHI8888, HTI8888 |
 | 加密貨幣 | BTCUSDT, ETHUSDT, ADAUSDT |
@@ -45,6 +46,15 @@ contextual:
 | symbols | 是 | 交易產品代碼，多個用逗號分隔，最多50個 |
 | type | 否 | 產品類型，可選。代碼無歧義時無需傳遞；若返回 `AMBIGUOUS_SYMBOL` 錯誤，按提示傳入對應值即可。可選值：`stock`、`indices`、`crypto`、`forex`、`futures` |
 
+## 美國期貨請求範例
+
+> 美國期貨合約有到期日，範例代碼僅供參考。查詢前請從[產品目錄](./api_symbols)選擇未到期的合約，換月後更新請求中的代碼。
+
+```bash
+curl -H "X-API-Key: <YOUR_API_KEY>" \
+  "https://api.tickdb.ai/v1/market/ticker?symbols=ESH7,CLG7,GCG7,ZNH7&type=futures"
+```
+
 ## 返回字段說明
 
 | 字段 | 說明 |
@@ -52,10 +62,10 @@ contextual:
 | symbol | 交易產品 |
 | name | 產品名稱；名稱信息可用時返回 |
 | type | 產品類型；產品類型成功識別時返回 |
-| category | A股產品細分類別，例如 `sh_stock`、`sz_stock`、`bj_stock`、`etf`、`cn_bond`、`cn_index`；僅查詢A股市場產品且分類信息可用時返回 |
+| category | A 股產品細分類別（如 `sh_stock`、`sz_stock`、`bj_stock`、`etf`、`cn_bond` 或 `cn_index`），分類資料可用時返回。美國期貨在類別資料可用時也返回該欄位，例如 `equity` 或 `energy`。 |
 | last_price | 最新成交價 |
 | open | 開盤價；行情統計可用時返回。傳統市場通常為當日或當前交易時段開盤價，加密貨幣按對應行情統計窗口返回 |
-| prev_close | 昨收或參考價；行情統計可用時返回。傳統市場通常為上一交易日或上一交易時段收盤價，加密貨幣按對應行情統計窗口返回 |
+| prev_close | 昨收或參考價；行情統計可用時返回。傳統市場通常為上一交易日或上一交易時段收盤價，加密貨幣按對應行情統計窗口返回。美國期貨的 `prev_close` 有值時為上一交易時段的結算價。 |
 | bid_price | 最優買價；盤口報價可用時返回 |
 | ask_price | 最優賣價；盤口報價可用時返回 |
 | volume_24h | 累計成交量；數據可用時返回。加密貨幣通常為滾動24小時成交量，傳統市場通常為當日或當前交易時段成交量 |

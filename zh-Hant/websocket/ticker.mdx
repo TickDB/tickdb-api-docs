@@ -19,7 +19,7 @@ contextual:
 
 ## 支援市場
 
-支援市場：外匯、貴金屬、指數、美股、港股、A股、中國期貨、香港期貨、加密貨幣
+支援市場：外匯、貴金屬、指數、美股、港股、A股、中國期貨、香港期貨、美國期貨、加密貨幣
 
 ## 訂閱
 
@@ -33,7 +33,17 @@ contextual:
 }
 ```
 
-> `type` 對本次訂閱中的全部代碼生效。混合訂閱不同產品類型時請省略 `type`；僅在代碼存在歧義時，按產品類型拆分訂閱並傳入對應值。
+> `type` 對本次請求中的全部代碼生效。混合訂閱不同產品類型時請省略 `type`。代碼存在歧義時，請按產品類型拆分訂閱並傳入對應值。
+
+### 訂閱美國期貨
+
+連線至 `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`。
+
+> 美國期貨合約有到期日。訂閱前請從[產品目錄](../rest/api_symbols)選擇未到期的合約，將範例中的 `ESH7` 換成對應代碼。換月時請用新合約代碼重新訂閱，取消訂閱舊合約時仍使用舊代碼。
+
+```json
+{"cmd":"subscribe","data":{"channel":"ticker","symbols":["ESH7"],"type":"futures"}}
+```
 
 ## 取消訂閱
 
@@ -45,6 +55,12 @@ contextual:
     "symbols": ["AAPL.US"]
   }
 }
+```
+
+### 取消訂閱美國期貨
+
+```json
+{"cmd":"unsubscribe","data":{"channel":"ticker","symbols":["ESH7"],"type":"futures"}}
 ```
 
 ## 服務器響應
@@ -191,6 +207,24 @@ A股：
     "price_change_24h": "-362.06000000",
     "price_change_percent_24h": "-0.511",
     "timestamp": 1773335135026
+  }
+}
+```
+
+### 美國期貨
+
+美國期貨的 `timestamp` 是最後一筆成交的 Unix 時間戳，單位為毫秒。買一價或賣一價變動時，新行情可能沿用相同的時間戳。
+
+```json
+{
+  "cmd": "ticker",
+  "data": {
+    "symbol": "ESH7",
+    "type": "futures",
+    "last_price": "7490.25",
+    "bid_price": "7490",
+    "ask_price": "7490.75",
+    "timestamp": 1798136099535
   }
 }
 ```

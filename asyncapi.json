@@ -3,7 +3,7 @@
   "info": {
     "title": "TickDB WebSocket 接口",
     "version": "1.0.3",
-    "description": "统一实时行情 WebSocket 接口，支持外汇、指数、美股、港股、A 股、中国期货和加密货币。",
+    "description": "统一实时行情 WebSocket 接口，支持外汇、指数、美股、港股、A 股、期货和加密货币。",
     "contact": {
       "email": "support@tickdb.ai"
     }
@@ -508,6 +508,19 @@
           "contentType": "application/json",
           "examples": [
             {
+              "name": "subscribe-us-futures",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
+                }
+              }
+            },
+            {
               "name": "subscribe",
               "payload": {
                 "cmd": "subscribe",
@@ -529,6 +542,19 @@
                   "symbols": [
                     "AAPL.US"
                   ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-futures",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
                 }
               }
             }
@@ -572,7 +598,7 @@
                       "BTCUSDT",
                       "IC2606"
                     ],
-                    "description": "要订阅或取消订阅的交易代码列表。"
+                    "description": "要订阅或取消订阅的代码列表。美国期货合约有到期日。换月时请用新代码订阅，用旧代码退订原合约。"
                   },
                   "type": {
                     "type": "string",
@@ -604,6 +630,20 @@
           "summary": "实时推送的行情数据。",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "ticker",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "last_price": "7490.25",
+                  "bid_price": "7490",
+                  "ask_price": "7490.75",
+                  "timestamp": 1798136099535
+                }
+              }
+            },
             {
               "payload": {
                 "cmd": "ticker",
@@ -735,7 +775,7 @@
                   "timestamp": {
                     "type": "integer",
                     "example": 1703123456789,
-                    "description": "Unix 时间戳，单位为毫秒。"
+                    "description": "Unix 时间戳，单位为毫秒。美国期货使用最后成交时间，买一或卖一变化时该时间戳可能保持不变。"
                   }
                 },
                 "required": [
@@ -755,7 +795,7 @@
     },
     "depth": {
       "address": "/v1/realtime",
-      "description": "订阅实时盘口深度。买盘和卖盘的每个档位都包含价格和数量。",
+      "description": "订阅实时盘口深度。每档包含价格和数量。美国期货买卖各最多一档。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -766,6 +806,19 @@
           "summary": "订阅或取消订阅实时盘口深度。",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "subscribe-us-futures",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
+                }
+              }
+            },
             {
               "name": "subscribe",
               "payload": {
@@ -788,6 +841,19 @@
                   "symbols": [
                     "AAPL.US"
                   ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-futures",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
                 }
               }
             }
@@ -831,7 +897,7 @@
                       "BTCUSDT",
                       "IC2606"
                     ],
-                    "description": "要订阅或取消订阅的交易代码列表。"
+                    "description": "要订阅或取消订阅的代码列表。美国期货合约有到期日。换月时请用新代码订阅，用旧代码退订原合约。"
                   },
                   "type": {
                     "type": "string",
@@ -863,6 +929,29 @@
           "summary": "实时推送的盘口深度数据。",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "depth",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "bids": [
+                    [
+                      "7490",
+                      "1"
+                    ]
+                  ],
+                  "asks": [
+                    [
+                      "7490.75",
+                      "3"
+                    ]
+                  ],
+                  "timestamp": 1798136100064
+                }
+              }
+            },
             {
               "payload": {
                 "cmd": "depth",
@@ -942,7 +1031,7 @@
                         "0.250"
                       ]
                     ],
-                    "description": "买盘档位，每项为 [价格, 数量]。"
+                    "description": "买盘档位，每项为 [价格, 数量]。美国期货最多返回一档买价。"
                   },
                   "asks": {
                     "type": "array",
@@ -964,7 +1053,7 @@
                         "0.320"
                       ]
                     ],
-                    "description": "卖盘档位，每项为 [价格, 数量]。"
+                    "description": "卖盘档位，每项为 [价格, 数量]。美国期货最多返回一档卖价。"
                   },
                   "timestamp": {
                     "type": "integer",
@@ -1002,6 +1091,19 @@
           "contentType": "application/json",
           "examples": [
             {
+              "name": "subscribe-us-futures",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
+                }
+              }
+            },
+            {
               "name": "subscribe",
               "payload": {
                 "cmd": "subscribe",
@@ -1023,6 +1125,19 @@
                   "symbols": [
                     "700.HK"
                   ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-futures",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
                 }
               }
             }
@@ -1066,7 +1181,7 @@
                       "BTCUSDT",
                       "IC2606"
                     ],
-                    "description": "要订阅或取消订阅的交易代码列表。"
+                    "description": "要订阅或取消订阅的代码列表。美国期货合约有到期日。换月时请用新代码订阅，用旧代码退订原合约。"
                   },
                   "type": {
                     "type": "string",
@@ -1098,6 +1213,24 @@
           "summary": "实时推送的成交记录数据。",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "trade",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "trades": [
+                    {
+                      "id": "example-trade-id",
+                      "price": "7490.25",
+                      "quantity": "3",
+                      "timestamp": 1798136099535
+                    }
+                  ]
+                }
+              }
+            },
             {
               "name": "trade-array",
               "payload": {
@@ -1186,7 +1319,7 @@
                                 "sell",
                                 "neutral"
                               ],
-                              "description": "成交方向。"
+                              "description": "成交方向，有数据时返回。"
                             },
                             "timestamp": {
                               "type": "integer",
@@ -1197,7 +1330,61 @@
                             "id",
                             "price",
                             "quantity",
-                            "side",
+                            "timestamp"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "symbol",
+                      "type",
+                      "trades"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "symbol": {
+                        "type": "string",
+                        "example": "ESH7",
+                        "description": "交易代码。"
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "futures",
+                        "description": "标的类型。"
+                      },
+                      "trades": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 1,
+                        "description": "每条美国期货更新的 data.trades 含一笔成交，成交对象省略 side。",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "成交 ID。"
+                            },
+                            "price": {
+                              "type": "string",
+                              "description": "成交价格。"
+                            },
+                            "quantity": {
+                              "type": "string",
+                              "description": "成交数量。"
+                            },
+                            "timestamp": {
+                              "type": "integer",
+                              "description": "Unix 时间戳，单位为毫秒。"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "price",
+                            "quantity",
                             "timestamp"
                           ]
                         }
@@ -1248,7 +1435,7 @@
                           "neutral"
                         ],
                         "example": "sell",
-                        "description": "成交方向。"
+                        "description": "成交方向，有数据时返回。"
                       },
                       "timestamp": {
                         "type": "integer",
@@ -1282,7 +1469,6 @@
                       "type",
                       "price",
                       "quantity",
-                      "side",
                       "timestamp"
                     ]
                   }

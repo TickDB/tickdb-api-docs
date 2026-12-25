@@ -31,6 +31,7 @@ contextual:
 | 美股 | AAPL.US、TSLA.US、MSFT.US | 1档 |
 | 港股 | 700.HK、9988.HK、3690.HK | 10档 |
 | A股 | 600519.SH、000001.SZ、920186.BJ | 5档 |
+| 美国期货 | ESH7、CLG7、GCG7、ZNH7 | 最多 1 档 |
 | 中国期货 | BU2609、RB8888、AP8888 | 1档 |
 | 香港期货 | HSI8888、MHI8888、HTI8888 | 10档 |
 | 加密货币 | BTCUSDT、ETHUSDT、ADAUSDT、OKBUSDT | 最高1000档 |
@@ -44,6 +45,15 @@ contextual:
 | symbol | 是 | 交易产品代码 |
 | type | 否 | 产品类型，可选。代码无歧义时无需传递；若返回 `AMBIGUOUS_SYMBOL` 错误，按提示传入对应值即可。可选值：`stock`、`indices`、`crypto`、`forex`、`futures` |
 
+## 美国期货请求示例
+
+> 美国期货合约有到期日，示例代码仅供参考。查询前请从[产品目录](./api_symbols)选择未到期的合约，换月后更新请求中的代码。
+
+```bash
+curl -H "X-API-Key: <YOUR_API_KEY>" \
+  "https://api.tickdb.ai/v1/market/depth?symbol=ESH7&type=futures"
+```
+
 ## 返回字段说明
 
 | 字段 | 说明 |
@@ -51,5 +61,5 @@ contextual:
 | symbol | 交易产品 |
 | type | 产品类型 |
 | timestamp | 数据时间戳（毫秒，UTC） |
-| bids | 买盘数组，每个元素为 [价格, 数量] |
-| asks | 卖盘数组，每个元素为 [价格, 数量] |
+| bids | 买盘数组，每个元素为 [价格, 数量]。美国期货最多返回一档。 |
+| asks | 卖盘数组，每个元素为 [价格, 数量]。美国期货最多返回一档。 |

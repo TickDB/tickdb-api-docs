@@ -230,7 +230,8 @@
                     "group": "其他接口",
                     "expanded": false,
                     "pages": [
-                      "zh-Hans/rest/api_key_status"
+                      "zh-Hans/rest/api_key_status",
+                      "zh-Hans/rest/api_connection_subscriptions"
                     ]
                   }
                 ]
@@ -398,7 +399,8 @@
                     "group": "其他介面",
                     "expanded": false,
                     "pages": [
-                      "zh-Hant/rest/api_key_status"
+                      "zh-Hant/rest/api_key_status",
+                      "zh-Hant/rest/api_connection_subscriptions"
                     ]
                   }
                 ]
@@ -566,7 +568,8 @@
                     "group": "Other APIs",
                     "expanded": false,
                     "pages": [
-                      "en/rest/api_key_status"
+                      "en/rest/api_key_status",
+                      "en/rest/api_connection_subscriptions"
                     ]
                   }
                 ]

@@ -1,6 +1,6 @@
 # TickDB API 文档
 
-TickDB API 文档仓库，涵盖实时与历史行情、A 股／港股／美股全量行情、财务与基本面、财经日历和市场资讯。支持 **REST API 与 WebSocket**，覆盖外汇、贵金属、指数、美股、港股、A 股、中国期货、香港期货和加密货币。
+TickDB API 文档仓库，涵盖实时与历史行情、A 股／港股／美股全量行情、财务与基本面、财经日历和市场资讯。支持 **REST API 与 WebSocket**，覆盖外汇、贵金属、指数、美股、港股、A 股、期货和加密货币。
 
 🌐 **官网**：https://tickdb.ai  
 📘 **在线文档**：https://docs.tickdb.ai  
@@ -102,7 +102,9 @@ REST 文档包括通用行情、股票市场、全量行情、财务与基本面
 - ✅ **多语言支持**：英文、简体中文、繁体中文
 - ✅ **交互式 REST API**：支持 API Key 输入的 Try-It 测试
 - ✅ **WebSocket Playground**：基于 AsyncAPI 自动生成
-- ✅ **多市场示例**：外汇、贵金属、指数、美股、港股、A 股、中国期货、香港期货、加密货币
+- ✅ **多市场示例**：外汇、贵金属、指数、美股、港股、A 股、期货、加密货币
+- ✅ **美国期货**覆盖 CME、CBOT、NYMEX 和 COMEX，提供[合约查询](zh-Hans/rest/api_symbols.md)及按合约订阅的 [WebSocket 行情](zh-Hans/websocket/websocket_quickstart.md)
+- ✅ **[期货历史逐笔](zh-Hans/rest/api_trades.md)** 支持按日期或时间范围查询中国期货和美国期货
 - ✅ **全量行情**：单次 REST 请求获取指定股票市场的行情快照；一次 WebSocket 订阅持续接收该市场全部标的的实时更新
 - ✅ **更多数据**：公司资料、财务报表、估值、行业、分红、股东持仓、财经日历和市场资讯
 - ✅ **三语 API 规范**：REST Try It 与 WebSocket Playground 使用相应语言的规范文件

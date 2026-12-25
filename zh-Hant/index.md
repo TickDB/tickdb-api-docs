@@ -160,9 +160,9 @@ tickdb ticker BTCUSDT,XAUUSD,AAPL.US
 - [可用交易品種](./rest/api_symbols) - 查詢支持的交易品種
 - [行情快照](./rest/api_ticker) - 即時行情快照
 - [K 線查詢](./rest/api_kline) - 按週期和時間範圍查詢 K 線數據
-- [實時 K 線](./rest/api_kline_latest) - 當前週期正在形成的 K 線數據
+- [實時 K 線](./rest/api_kline_latest) - 查詢各標的的最新 K 線
 - [盤口深度](./rest/api_depth) - 即時買賣盤口數據
-- [逐筆成交](./rest/api_trades) - 逐筆成交記錄
+- [逐筆成交](./rest/api_trades) - 最近逐筆及中國期貨、美國期貨歷史逐筆
 
 ### 股票市場接口
 
@@ -192,6 +192,11 @@ tickdb ticker BTCUSDT,XAUUSD,AAPL.US
 
 #### 市場資訊
 [市場狀態](./rest/fundamentals/api_market_status)、交易時段、交易日曆和個股新聞
+
+### 其他介面
+
+- [API Key 管理](./rest/api_key_status) - 查看帳戶下各 Key 的套餐和有效期
+- [WebSocket 訂閱查詢](./rest/api_connection_subscriptions) - 依連線查看目前 Key 訂閱的標的、頻道和狀態
 
 ## WebSocket 文檔
 

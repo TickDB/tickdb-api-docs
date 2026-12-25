@@ -35,12 +35,32 @@ const meta = {
 
 const overrides = {
   'zh-Hans': {
+    'Complete subscription state is unavailable. Retry later.': '暂时无法获取完整订阅状态，请稍后重试。',
     '`normal`、`special`、`non_cash`、`unknown`': '分红类型：`normal`、`special`、`non_cash`、`unknown`。',
     'Single symbol response': '单个产品响应',
+    'Recent China futures trades': '中国期货最近逐笔',
+    'China futures history by trading day': '按交易日查询中国期货历史逐笔',
+    'Recent US futures trades': '美国期货最近逐笔',
+    'US futures history by session end date': '按交易时段结束日查询美国期货历史逐笔',
+    'US futures history by time range': '按时间范围查询美国期货历史逐笔',
+    'US futures history without trades': '美国期货所查时段无成交',
+    'US futures filtered by CME and equity': '按 CME 和股指与权益类目筛选美国期货',
+    'Response excerpt with an illustrative trade ID.': '响应节选，成交 ID 为示例值。',
+    'Response excerpt showing catalog codes and pagination.': '响应节选，展示目录代码和分页信息。',
   },
   'zh-Hant': {
+    'Complete subscription state is unavailable. Retry later.': '暫時無法取得完整訂閱狀態，請稍後重試。',
     '`normal`、`special`、`non_cash`、`unknown`': '分紅類型：`normal`、`special`、`non_cash`、`unknown`。',
     'Single symbol response': '單個產品回應',
+    'Recent China futures trades': '中國期貨最近逐筆',
+    'China futures history by trading day': '按交易日查詢中國期貨歷史逐筆',
+    'Recent US futures trades': '美國期貨最近逐筆',
+    'US futures history by session end date': '按交易時段結束日查詢美國期貨歷史逐筆',
+    'US futures history by time range': '按時間範圍查詢美國期貨歷史逐筆',
+    'US futures history without trades': '美國期貨所查時段無成交',
+    'US futures filtered by CME and equity': '按 CME 和股指與權益類別篩選美國期貨',
+    'Response excerpt with an illustrative trade ID.': '回應節錄，成交 ID 為示例值。',
+    'Response excerpt showing catalog codes and pagination.': '回應節錄，呈現目錄代碼和分頁資訊。',
     '起始日期，格式 `YYYY-MM-DD`': '開始日期，格式 `YYYY-MM-DD`',
     '全量行情响应必须启用压缩，支持 gzip、br 和 zstd，至少选择一种；默认使用兼容性较好的 gzip。': '全量行情回應必須啟用壓縮，支援 gzip、br 和 zstd，至少選擇一種；預設使用相容性較好的 gzip。',
     '缺少 API Key': '缺少 API Key',
@@ -59,8 +79,12 @@ const overrides = {
     '指标值。': '指標值。',
     '排名展示值。': '排名顯示值。',
     '股票信息': '股票資訊',
+    '盘前参考昨收价。': '盤前參考昨收價。',
+    '盘后参考昨收价。': '盤後參考昨收價。',
+    '夜盘参考昨收价。': '夜盤參考昨收價。',
   },
   en: {
+    'Complete subscription state is unavailable. Retry later.': 'Complete subscription state is unavailable. Retry later.',
     '单个产品响应': 'Single-symbol response',
     '全量行情响应必须启用压缩，支持 gzip、br 和 zstd，至少选择一种；默认使用兼容性较好的 gzip。': 'Full-market responses require compression. Support at least one of gzip, br, or zstd; gzip is the default.',
     '缺少 API Key': 'Missing API key',
@@ -77,6 +101,9 @@ const overrides = {
     '最近一期营收构成数据。': 'Most recent revenue breakdown data.',
     'RFC 3339 日期时间字符串，包含时区信息。': 'RFC 3339 date-time string with time zone information.',
     '指标值。': 'Metric value.',
+    '盘前参考昨收价。': 'Pre-market reference close.',
+    '盘后参考昨收价。': 'Post-market reference close.',
+    '夜盘参考昨收价。': 'Overnight reference close.',
   },
 };
 
@@ -244,7 +271,7 @@ function localizeProperties(node, pages, globalFields, lang) {
   if (node.properties) {
     for (const [name, property] of Object.entries(node.properties)) {
       const candidates = pages.flatMap(page => page.response.get(name) || []);
-      const replacement = best(candidates) || best(globalFields.get(name) || []);
+      const replacement = overrides[lang][property.description] || best(candidates) || best(globalFields.get(name) || []);
       if (property.description && replacement && (lang !== 'zh-Hans' || !/\p{Script=Han}/u.test(property.description))) {
         property.description = replacement;
       }
@@ -290,7 +317,7 @@ for (const lang of languages) {
         }
       }
       for (const response of Object.values(operation.responses || {})) {
-        if (!response.$ref) response.description = meta[lang].success;
+        if (!response.$ref) response.description = overrides[lang][response.description] ?? meta[lang].success;
         const resolved = response.$ref?.startsWith('#/components/responses/')
           ? source.components.responses[response.$ref.split('/').at(-1)] : response;
         if (response.$ref?.startsWith('#/components/responses/')) {

@@ -3,6 +3,14 @@ title: Changelog
 description: TickDB API documentation version history
 ---
 
+## US Futures (December 2026)
+
+- Launched the [US futures contract catalog](./rest/api_symbols) with 48,595 contracts across 10 product categories on CME, CBOT, NYMEX, and COMEX.
+- Added REST support for US futures snapshots, order books, historical and latest candlesticks, and [recent and historical tick-by-tick trades](./rest/api_trades).
+- Added per-contract WebSocket subscriptions to [ticker](./websocket/ticker), [depth](./websocket/depth), and [trade](./websocket/trade) for US futures.
+
+---
+
 ## v1.0.3 (2026-09-21)
 
 ### New Features

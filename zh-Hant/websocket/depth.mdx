@@ -19,7 +19,7 @@ contextual:
 
 ## 支援市場
 
-支援市場：美股、港股、A股、中國期貨、加密貨幣
+支援市場：美股、港股、A股、中國期貨、美國期貨、加密貨幣
 
 ## 訂閱
 
@@ -33,7 +33,17 @@ contextual:
 }
 ```
 
-> `type` 對本次訂閱中的全部代碼生效。混合訂閱不同產品類型時請省略 `type`；僅在代碼存在歧義時，按產品類型拆分訂閱並傳入對應值。
+> `type` 對本次請求中的全部代碼生效。混合訂閱不同產品類型時請省略 `type`。代碼存在歧義時，請按產品類型拆分訂閱並傳入對應值。
+
+### 訂閱美國期貨
+
+連線至 `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`。
+
+> 美國期貨合約有到期日。訂閱前請從[產品目錄](../rest/api_symbols)選擇未到期的合約，將範例中的 `ESH7` 換成對應代碼。換月時請用新合約代碼重新訂閱，取消訂閱舊合約時仍使用舊代碼。
+
+```json
+{"cmd":"subscribe","data":{"channel":"depth","symbols":["ESH7"],"type":"futures"}}
+```
 
 ## 取消訂閱
 
@@ -45,6 +55,12 @@ contextual:
     "symbols": ["AAPL.US"]
   }
 }
+```
+
+### 取消訂閱美國期貨
+
+```json
+{"cmd":"unsubscribe","data":{"channel":"depth","symbols":["ESH7"],"type":"futures"}}
 ```
 
 ## 服務器響應
@@ -67,14 +83,32 @@ contextual:
 }
 ```
 
+### 美國期貨
+
+買賣盤各最多一檔。`bids` 和 `asks` 分別回傳可用的買一和賣一。某一側沒有報價時，該側回傳空陣列。
+
+```json
+{
+  "cmd": "depth",
+  "data": {
+    "symbol": "ESH7",
+    "type": "futures",
+    "bids": [["7490", "1"]],
+    "asks": [["7490.75", "3"]],
+    "timestamp": 1798136100064
+  }
+}
+```
+
 ### 字段說明
 
 | 字段 | 類型 | 描述 |
 |------|------|-------------|
 | symbol | string | 交易品種 |
+| type | string | 產品類型，視回傳資料而定 |
 | bids | array | 買盤檔位：`[價格, 數量]` |
 | asks | array | 賣盤檔位：`[價格, 數量]` |
-| timestamp | int | 服務器時間戳（毫秒） |
+| timestamp | int | Unix 時間戳，單位為毫秒。美國期貨使用報價時間。 |
 
 **排序**
 - `bids`：價格降序

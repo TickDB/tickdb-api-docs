@@ -19,7 +19,7 @@ contextual:
 
 ## 支持的市场
 
-支持市场：美股、港股、A股、中国期货、香港期货、加密货币
+支持市场：美股、港股、A股、中国期货、香港期货、美国期货、加密货币
 
 ## 订阅
 
@@ -33,7 +33,17 @@ contextual:
 }
 ```
 
-> `type` 对本次订阅中的全部代码生效。混合订阅不同产品类型时请省略 `type`；仅在代码存在歧义时，按产品类型拆分订阅并传入对应值。
+> `type` 对本次请求中的全部代码生效。混合订阅不同产品类型时请省略 `type`。代码存在歧义时，请按产品类型拆分订阅并传入对应值。
+
+### 订阅美国期货
+
+连接 `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`。
+
+> 美国期货合约有到期日。订阅前请从[产品目录](../rest/api_symbols)选择未到期的合约，将示例中的 `ESH7` 换成对应代码。换月时请用新合约代码重新订阅，退订旧合约时仍使用旧代码。
+
+```json
+{"cmd":"subscribe","data":{"channel":"trade","symbols":["ESH7"],"type":"futures"}}
+```
 
 ## 取消订阅
 
@@ -45,6 +55,12 @@ contextual:
     "symbols": ["700.HK"]
   }
 }
+```
+
+### 取消订阅美国期货
+
+```json
+{"cmd":"unsubscribe","data":{"channel":"trade","symbols":["ESH7"],"type":"futures"}}
 ```
 
 ## 服务器响应
@@ -121,19 +137,41 @@ A股、中国期货和香港期货每条消息推送一笔成交，字段直接�
 }
 ```
 
+### 美国期货
+
+美国期货每条消息的 `data.trades` 数组恰好包含一个成交对象，成交对象省略 `side`。
+
+```json
+{
+  "cmd": "trade",
+  "data": {
+    "symbol": "ESH7",
+    "type": "futures",
+    "trades": [
+      {
+        "id": "example-trade-id",
+        "price": "7490.25",
+        "quantity": "3",
+        "timestamp": 1798136099535
+      }
+    ]
+  }
+}
+```
+
 ### 字段说明
 
-港股、美股和加密货币的每笔成交价位于 `data.trades[].price`。A 股、中国期货和香港期货的单笔成交价位于 `data.price`。
+港股、美股、美国期货和加密货币的每笔成交价位于 `data.trades[].price`。A 股、中国期货和香港期货的单笔成交价位于 `data.price`。
 
 | 字段 | 类型 | 描述 |
 |------|------|-------------|
 | data.symbol | string | 交易品种 |
 | data.type | string | 产品类型 |
-| data.trades | array | 成交记录数组；港股、美股和加密货币返回 |
+| data.trades | array | 港股、美股、美国期货和加密货币返回的成交记录数组 |
 | data.trades[].id | string | 成交 ID |
 | data.trades[].price | string | 成交价格 |
 | data.trades[].quantity | string | 成交数量 |
-| data.trades[].side | string | `buy`（买入）、`sell`（卖出）或 `neutral`（中性） |
+| data.trades[].side | string | 可选成交方向，取值为 `buy`（买入）、`sell`（卖出）或 `neutral`（中性） |
 | data.trades[].timestamp | int | 成交时间戳（毫秒） |
 | data.id | string | 成交 ID；香港期货返回 |
 | data.price | string | 单笔成交价格；A股、中国期货和香港期货返回 |

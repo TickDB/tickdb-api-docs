@@ -1,6 +1,6 @@
 # TickDB API Documentation
 
-TickDB API documentation repository covering real-time and historical market data, full-market quotes for A-shares, Hong Kong stocks, and US stocks, financial and fundamental data, financial calendars, and market information. **REST API and WebSocket** support forex, precious metals, indices, US stocks, HK stocks, A-shares, China futures, Hong Kong futures, and crypto.
+TickDB API documentation repository covering real-time and historical market data, full-market quotes for A-shares, Hong Kong stocks, and US stocks, financial and fundamental data, financial calendars, and market information. **REST API and WebSocket** support forex, precious metals, indices, US stocks, HK stocks, A-shares, futures, and crypto.
 
 🌐 **Website**: https://tickdb.ai  
 📘 **Live Docs**: https://docs.tickdb.ai  
@@ -102,7 +102,9 @@ REST documentation covers general market data, stock markets, full-market quotes
 - ✅ **Multi-language support**: English, Simplified Chinese, Traditional Chinese
 - ✅ **Interactive REST APIs**: Try-It testing with API key input
 - ✅ **WebSocket playground**: Auto-generated from AsyncAPI
-- ✅ **Multi-market examples**: Forex, precious metals, indices, US stocks, HK stocks, A-shares, China futures, Hong Kong futures, crypto
+- ✅ **Multi-market examples**: Forex, precious metals, indices, US stocks, HK stocks, A-shares, futures, crypto
+- ✅ **US futures** cover CME, CBOT, NYMEX, and COMEX, with a [contract catalog](en/rest/api_symbols.md) and per-contract [WebSocket subscriptions](en/websocket/websocket_quickstart.md)
+- ✅ **[Historical futures trades](en/rest/api_trades.md)** are available by date or time range for China and US futures
 - ✅ **Full-market quotes**: One REST request retrieves a stock market's quote snapshot; one WebSocket subscription continuously receives updates for all symbols in that market
 - ✅ **More data**: Company profiles, financial statements, valuations, industries, dividends, shareholder holdings, financial calendars, and market information
 - ✅ **Localized API specifications**: REST Try It and the WebSocket playground use the corresponding language's specification

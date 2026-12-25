@@ -19,7 +19,7 @@ contextual:
 
 ## Supported Markets
 
-Supported markets: Forex, Metals, Indices, US Stocks, HK Stocks, A-Shares, China Futures, Hong Kong Futures, Crypto
+Supported markets: Forex, Metals, Indices, US Stocks, HK Stocks, A-Shares, China Futures, Hong Kong Futures, US Futures, Crypto
 
 ## Subscribe
 
@@ -33,7 +33,17 @@ Supported markets: Forex, Metals, Indices, US Stocks, HK Stocks, A-Shares, China
 }
 ```
 
-> `type` applies to every symbol in that subscription. Omit it when subscribing to mixed product types. If a symbol is ambiguous, split the request by product type and pass the corresponding value.
+> `type` applies to every symbol in the request. Omit it when subscribing to mixed product types. If a symbol is ambiguous, split the request by product type and pass the corresponding value.
+
+### Subscribe to US Futures
+
+Connect to `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`.
+
+> US futures contracts expire. Replace `ESH7` with the symbol of an unexpired contract from the [product catalog](../rest/api_symbols). When you roll to a new contract, subscribe with the new symbol. Use the old symbol to unsubscribe from the previous contract.
+
+```json
+{"cmd":"subscribe","data":{"channel":"ticker","symbols":["ESH7"],"type":"futures"}}
+```
 
 ## Unsubscribe
 
@@ -45,6 +55,12 @@ Supported markets: Forex, Metals, Indices, US Stocks, HK Stocks, A-Shares, China
     "symbols": ["AAPL.US"]
   }
 }
+```
+
+### Unsubscribe from US Futures
+
+```json
+{"cmd":"unsubscribe","data":{"channel":"ticker","symbols":["ESH7"],"type":"futures"}}
 ```
 
 ## Server Response
@@ -191,6 +207,24 @@ A-Shares:
     "high_24h": "4336",
     "low_24h": "4278",
     "timestamp": 1784012398000
+  }
+}
+```
+
+### US Futures
+
+For US futures, `timestamp` is the time of the most recent trade in Unix milliseconds. An update may carry the same timestamp when the best bid or best ask price changes.
+
+```json
+{
+  "cmd": "ticker",
+  "data": {
+    "symbol": "ESH7",
+    "type": "futures",
+    "last_price": "7490.25",
+    "bid_price": "7490",
+    "ask_price": "7490.75",
+    "timestamp": 1798136099535
   }
 }
 ```

@@ -143,6 +143,7 @@ HTTP 請求中的代碼歧義返回字符串 `AMBIGUOUS_SYMBOL`；WebSocket 訂�
 | --- | --- | --- |
 | `"2001"`、`"2002"`、`"5000"` 等 | 部分 HTTP 接口以字符串返回數字錯誤碼 | 使用 `String(code)` 後按相同數字錯誤碼處理 |
 | `AMBIGUOUS_SYMBOL` | HTTP 請求中的代碼存在多個產品類型 | 根據 `data.available_types` 傳入 `type` |
+| `SUBSCRIPTIONS_UNAVAILABLE` | [WebSocket 訂閱查詢](./rest/api_connection_subscriptions)暫時無法取得完整清單（HTTP 503） | 稍後重試，保留上次已知狀態 |
 | `UNAUTHORIZED` | WebSocket 建連前缺少 API Key | 在連接 URL 中傳入 `api_key` |
 | `INVALID_TOKEN` | WebSocket 建連前 API Key 無效或已失效 | 檢查或重新生成 API Key |
 | `PERMISSION_DENIED` | WebSocket 建連前權限不足 | 檢查套餐和連接權限 |

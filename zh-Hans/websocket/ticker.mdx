@@ -19,7 +19,7 @@ contextual:
 
 ## 支持的市场
 
-支持市场：外汇、贵金属、指数、美股、港股、A股、中国期货、香港期货、加密货币
+支持市场：外汇、贵金属、指数、美股、港股、A股、中国期货、香港期货、美国期货、加密货币
 
 ## 订阅
 
@@ -33,7 +33,17 @@ contextual:
 }
 ```
 
-> `type` 对本次订阅中的全部代码生效。混合订阅不同产品类型时请省略 `type`；仅在代码存在歧义时，按产品类型拆分订阅并传入对应值。
+> `type` 对本次请求中的全部代码生效。混合订阅不同产品类型时请省略 `type`。代码存在歧义时，请按产品类型拆分订阅并传入对应值。
+
+### 订阅美国期货
+
+连接 `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`。
+
+> 美国期货合约有到期日。订阅前请从[产品目录](../rest/api_symbols)选择未到期的合约，将示例中的 `ESH7` 换成对应代码。换月时请用新合约代码重新订阅，退订旧合约时仍使用旧代码。
+
+```json
+{"cmd":"subscribe","data":{"channel":"ticker","symbols":["ESH7"],"type":"futures"}}
+```
 
 ## 取消订阅
 
@@ -45,6 +55,12 @@ contextual:
     "symbols": ["AAPL.US"]
   }
 }
+```
+
+### 取消订阅美国期货
+
+```json
+{"cmd":"unsubscribe","data":{"channel":"ticker","symbols":["ESH7"],"type":"futures"}}
 ```
 
 ## 服务器响应
@@ -191,6 +207,24 @@ A股：
     "price_change_24h": "-362.06000000",
     "price_change_percent_24h": "-0.511",
     "timestamp": 1773335135026
+  }
+}
+```
+
+### 美国期货
+
+美国期货的 `timestamp` 是最后一笔成交的 Unix 时间戳，单位为毫秒。买一价或卖一价变化时，新行情可能沿用同一时间戳。
+
+```json
+{
+  "cmd": "ticker",
+  "data": {
+    "symbol": "ESH7",
+    "type": "futures",
+    "last_price": "7490.25",
+    "bid_price": "7490",
+    "ask_price": "7490.75",
+    "timestamp": 1798136099535
   }
 }
 ```

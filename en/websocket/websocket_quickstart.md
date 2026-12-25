@@ -12,6 +12,7 @@ Connect to `wss://api.tickdb.ai/v1/realtime` and pass your API key in the `api_k
 - **Reconnection**: Use the fixed stages below, without random delay. Stay at the last stage until reconnecting succeeds. A successful connection resets the counter, so the next disconnection starts from the first stage again.
 - **Resubscription**: Send subscriptions again after every reconnect. A full-market subscription receives another initial snapshot. Fix authentication, permission, or compression errors instead of retrying indefinitely.
 - **Message format**: Regular channels generally send single messages. Full-market updates arrive in arrays of up to 500 `ticker` messages.
+- Use the same API key to [check live subscriptions](../rest/api_connection_subscriptions) and verify the symbols, channels, and status on each connection.
 
 | Consecutive reconnect attempt | Wait before each attempt |
 | --- | --- |

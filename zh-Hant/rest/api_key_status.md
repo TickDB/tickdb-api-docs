@@ -20,6 +20,8 @@ contextual:
 
 使用自己的 API Key 查詢帳戶名下各 Key 的到期時間和剩餘秒數，無需登入官網。
 
+查看目前 Key 訂閱了哪些標的和頻道，請使用 [WebSocket 訂閱查詢](./api_connection_subscriptions)。
+
 ## 請求參數
 
 此介面不需要查詢參數。

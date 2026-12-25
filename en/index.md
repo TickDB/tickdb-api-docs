@@ -162,7 +162,7 @@ For more details, visit [TickDB AI Access](https://tickdb.ai/ai-tools).
 - [Candlestick Data](./rest/api_kline) - Query candlesticks by interval and time range
 - [Latest Candlesticks](./rest/api_kline_latest) - Get the latest candlestick for multiple symbols
 - [Order Book](./rest/api_depth) - Real-time order book depth data
-- [Tick-by-Tick Trades](./rest/api_trades) - Individual trade executions
+- [Tick-by-Tick Trades](./rest/api_trades) - Recent trades and historical trades for China and US futures
 
 ### Stock Market APIs
 
@@ -192,6 +192,11 @@ Complete [A-share](./rest/api_ticker_cn_stock), [Hong Kong stock](./rest/api_tic
 
 #### Market Information
 [Market status](./rest/fundamentals/api_market_status), trading sessions, trading calendar, and stock news
+
+### Other APIs
+
+- [API Key Management](./rest/api_key_status) - Check the plan and expiration date of each key on your account
+- [WebSocket Subscriptions](./rest/api_connection_subscriptions) - List symbols, channels, and status by connection for the current key
 
 ## WebSocket Docs
 

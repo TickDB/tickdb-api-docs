@@ -3,7 +3,7 @@
   "info": {
     "title": "TickDB WebSocket 介面",
     "version": "1.0.3",
-    "description": "統一即時行情 WebSocket 介面，支援外匯、指數、美股、港股、A 股、中國期貨和加密貨幣。",
+    "description": "統一即時行情 WebSocket 介面，支援外匯、指數、美股、港股、A 股、期貨和加密貨幣。",
     "contact": {
       "email": "support@tickdb.ai"
     }
@@ -508,6 +508,19 @@
           "contentType": "application/json",
           "examples": [
             {
+              "name": "subscribe-us-futures",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
+                }
+              }
+            },
+            {
               "name": "subscribe",
               "payload": {
                 "cmd": "subscribe",
@@ -529,6 +542,19 @@
                   "symbols": [
                     "AAPL.US"
                   ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-futures",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
                 }
               }
             }
@@ -572,7 +598,7 @@
                       "BTCUSDT",
                       "IC2606"
                     ],
-                    "description": "要訂閱或取消訂閱的交易代碼列表。"
+                    "description": "要訂閱或取消訂閱的代碼列表。美國期貨合約有到期日。換月時請用新代碼訂閱，用舊代碼取消訂閱原合約。"
                   },
                   "type": {
                     "type": "string",
@@ -604,6 +630,20 @@
           "summary": "即時推送的行情數據。",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "ticker",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "last_price": "7490.25",
+                  "bid_price": "7490",
+                  "ask_price": "7490.75",
+                  "timestamp": 1798136099535
+                }
+              }
+            },
             {
               "payload": {
                 "cmd": "ticker",
@@ -735,7 +775,7 @@
                   "timestamp": {
                     "type": "integer",
                     "example": 1703123456789,
-                    "description": "Unix 時間戳，單位為毫秒。"
+                    "description": "Unix 時間戳，單位為毫秒。美國期貨使用最後成交時間，買一或賣一變動時該時間戳可能維持不變。"
                   }
                 },
                 "required": [
@@ -755,7 +795,7 @@
     },
     "depth": {
       "address": "/v1/realtime",
-      "description": "訂閱即時盤口深度。買盤和賣盤的每個檔位都包含價格和數量。",
+      "description": "訂閱即時盤口深度。每檔包含價格和數量。美國期貨買賣各最多一檔。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -766,6 +806,19 @@
           "summary": "訂閱或取消訂閱即時盤口深度。",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "subscribe-us-futures",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
+                }
+              }
+            },
             {
               "name": "subscribe",
               "payload": {
@@ -788,6 +841,19 @@
                   "symbols": [
                     "AAPL.US"
                   ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-futures",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
                 }
               }
             }
@@ -831,7 +897,7 @@
                       "BTCUSDT",
                       "IC2606"
                     ],
-                    "description": "要訂閱或取消訂閱的交易代碼列表。"
+                    "description": "要訂閱或取消訂閱的代碼列表。美國期貨合約有到期日。換月時請用新代碼訂閱，用舊代碼取消訂閱原合約。"
                   },
                   "type": {
                     "type": "string",
@@ -863,6 +929,29 @@
           "summary": "即時推送的盤口深度數據。",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "depth",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "bids": [
+                    [
+                      "7490",
+                      "1"
+                    ]
+                  ],
+                  "asks": [
+                    [
+                      "7490.75",
+                      "3"
+                    ]
+                  ],
+                  "timestamp": 1798136100064
+                }
+              }
+            },
             {
               "payload": {
                 "cmd": "depth",
@@ -942,7 +1031,7 @@
                         "0.250"
                       ]
                     ],
-                    "description": "買盤檔位，每項為 [價格, 數量]。"
+                    "description": "買盤檔位，每項為 [價格, 數量]。美國期貨最多回傳一檔買價。"
                   },
                   "asks": {
                     "type": "array",
@@ -964,7 +1053,7 @@
                         "0.320"
                       ]
                     ],
-                    "description": "賣盤檔位，每項為 [價格, 數量]。"
+                    "description": "賣盤檔位，每項為 [價格, 數量]。美國期貨最多回傳一檔賣價。"
                   },
                   "timestamp": {
                     "type": "integer",
@@ -1002,6 +1091,19 @@
           "contentType": "application/json",
           "examples": [
             {
+              "name": "subscribe-us-futures",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
+                }
+              }
+            },
+            {
               "name": "subscribe",
               "payload": {
                 "cmd": "subscribe",
@@ -1023,6 +1125,19 @@
                   "symbols": [
                     "700.HK"
                   ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-futures",
+              "payload": {
+                "cmd": "unsubscribe",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "ESH7"
+                  ],
+                  "type": "futures"
                 }
               }
             }
@@ -1066,7 +1181,7 @@
                       "BTCUSDT",
                       "IC2606"
                     ],
-                    "description": "要訂閱或取消訂閱的交易代碼列表。"
+                    "description": "要訂閱或取消訂閱的代碼列表。美國期貨合約有到期日。換月時請用新代碼訂閱，用舊代碼取消訂閱原合約。"
                   },
                   "type": {
                     "type": "string",
@@ -1098,6 +1213,24 @@
           "summary": "即時推送的成交記錄數據。",
           "contentType": "application/json",
           "examples": [
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "trade",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "trades": [
+                    {
+                      "id": "example-trade-id",
+                      "price": "7490.25",
+                      "quantity": "3",
+                      "timestamp": 1798136099535
+                    }
+                  ]
+                }
+              }
+            },
             {
               "name": "trade-array",
               "payload": {
@@ -1186,7 +1319,7 @@
                                 "sell",
                                 "neutral"
                               ],
-                              "description": "成交方向。"
+                              "description": "成交方向，有數據時回傳。"
                             },
                             "timestamp": {
                               "type": "integer",
@@ -1197,7 +1330,61 @@
                             "id",
                             "price",
                             "quantity",
-                            "side",
+                            "timestamp"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "symbol",
+                      "type",
+                      "trades"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "symbol": {
+                        "type": "string",
+                        "example": "ESH7",
+                        "description": "交易代碼。"
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "futures",
+                        "description": "標的類型。"
+                      },
+                      "trades": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 1,
+                        "description": "每則美國期貨更新的 data.trades 含一筆成交，成交物件省略 side。",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "成交 ID。"
+                            },
+                            "price": {
+                              "type": "string",
+                              "description": "成交價格。"
+                            },
+                            "quantity": {
+                              "type": "string",
+                              "description": "成交數量。"
+                            },
+                            "timestamp": {
+                              "type": "integer",
+                              "description": "Unix 時間戳，單位為毫秒。"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "price",
+                            "quantity",
                             "timestamp"
                           ]
                         }
@@ -1248,7 +1435,7 @@
                           "neutral"
                         ],
                         "example": "sell",
-                        "description": "成交方向。"
+                        "description": "成交方向，有數據時回傳。"
                       },
                       "timestamp": {
                         "type": "integer",
@@ -1282,7 +1469,6 @@
                       "type",
                       "price",
                       "quantity",
-                      "side",
                       "timestamp"
                     ]
                   }

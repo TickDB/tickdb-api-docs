@@ -17,8 +17,9 @@ contextual:
 | All A-Shares | ❌ |
 | All HK-Shares | ✅ |
 | All US-Shares | ❌ |
-| Enterprise | ✅ |
+| Enterprise | ❌ |
 
+Enterprise includes [full-market HTTP snapshots](../rest/api_ticker_hk_stock). For a full-market WebSocket feed, use the corresponding full-market plan.
 
 A subscription to HK_Stock first sends a batched market snapshot, then continuously pushes changed tickers.
 
@@ -131,7 +132,6 @@ Full-market data is pushed in JSON arrays of at most 500 `ticker` messages:
 - The first subscription delivers the current full snapshot, which may be split across multiple arrays.
 - After the initial snapshot, only changed tickers are pushed, using the same array format.
 - Quote fields follow the corresponding REST endpoint: [HK-stock full-market quotes](../rest/api_ticker_hk_stock).
-- After a full-market subscription is activated for a market, existing per-symbol stock subscriptions for that market are canceled on the same connection to avoid duplicate messages.
 
 ## Unsubscribe
 

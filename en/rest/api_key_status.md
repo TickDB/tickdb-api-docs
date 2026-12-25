@@ -20,6 +20,8 @@ contextual:
 
 Use your API key to check expiration times and remaining seconds for the keys under your account, without signing in to the website.
 
+To see which symbols and channels the current key subscribes to, use [WebSocket Subscriptions](./api_connection_subscriptions).
+
 ## Request parameters
 
 This endpoint has no query parameters.

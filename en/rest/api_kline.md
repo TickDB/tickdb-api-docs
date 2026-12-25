@@ -28,6 +28,7 @@ The Free plan returns recent candlesticks. Omit `start_time` and `end_time` from
 - Suitable for technical indicator calculations. For stock-data archiving or strategy backtesting, record the query time and adjustment mode; if you store unadjusted candlesticks, use [Adjustment Factors](./api_ex_factors) to generate adjusted prices as needed. Historical adjusted prices may change after corporate actions or data updates.
 - To get the latest candlestick for multiple symbols in one request, use [Latest Candlesticks](./api_kline_latest).
 - A-shares, HK stocks, and US stocks consistently support unadjusted, forward-adjusted, and backward-adjusted prices
+- For US futures, use `type=futures` and `adjust=none`.
 
 ## Supported Markets
 
@@ -39,6 +40,7 @@ The Free plan returns recent candlesticks. Omit `start_time` and `end_time` from
 | US Stocks | AAPL.US, TSLA.US, MSFT.US |
 | HK Stocks | 700.HK, 9988.HK, 3690.HK |
 | A-Shares | 600519.SH, 000001.SZ, 920186.BJ |
+| US Futures | ESH7, CLG7, GCG7, ZNH7 |
 | China Futures | BU2609, IC2606, AP8888 |
 | Hong Kong Futures | HSI8888, MHI8888, HTI8888 |
 | Crypto | BTCUSDT, ETHUSDT, ADAUSDT |
@@ -71,7 +73,16 @@ Lowercase `m` in `1m` means minutes, while uppercase `M` in `1M` means months.
 | start_time | No | Start timestamp (milliseconds) |
 | end_time | No | End timestamp (milliseconds) |
 | type | No | Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures` |
-| adjust | No | Price adjustment for A-shares, HK stocks, and US stocks: `none` (unadjusted), `forward`, or `backward`. If omitted, prices are unadjusted (`none`) |
+| adjust | No | Price adjustment for A-shares, HK stocks, and US stocks: `none` (unadjusted), `forward`, or `backward`. If omitted, prices are unadjusted (`none`). US futures use `adjust=none`. |
+
+## US Futures Request Example
+
+> US futures contracts expire. Before running this example, choose an unexpired contract from the [product catalog](./api_symbols). Update the symbol when you roll to a new contract.
+
+```bash
+curl -H "X-API-Key: <YOUR_API_KEY>" \
+  "https://api.tickdb.ai/v1/market/kline?symbol=ESH7&type=futures&interval=1m&adjust=none&limit=3"
+```
 
 ## Response Fields
 
@@ -89,4 +100,4 @@ Lowercase `m` in `1m` means minutes, while uppercase `M` in `1M` means months.
 | └─ close | Closing price |
 | └─ volume | Trading volume |
 | └─ quote_volume | Trading amount; normally omitted for futures |
-| └─ open_interest | Open interest; returned for futures |
+| └─ open_interest | Open interest, returned when data is available for the applicable futures market. |

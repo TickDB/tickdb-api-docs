@@ -19,7 +19,7 @@ contextual:
 
 ## 支持的市场
 
-支持市场：美股、港股、A股、中国期货、加密货币
+支持市场：美股、港股、A股、中国期货、美国期货、加密货币
 
 ## 订阅
 
@@ -33,7 +33,17 @@ contextual:
 }
 ```
 
-> `type` 对本次订阅中的全部代码生效。混合订阅不同产品类型时请省略 `type`；仅在代码存在歧义时，按产品类型拆分订阅并传入对应值。
+> `type` 对本次请求中的全部代码生效。混合订阅不同产品类型时请省略 `type`。代码存在歧义时，请按产品类型拆分订阅并传入对应值。
+
+### 订阅美国期货
+
+连接 `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`。
+
+> 美国期货合约有到期日。订阅前请从[产品目录](../rest/api_symbols)选择未到期的合约，将示例中的 `ESH7` 换成对应代码。换月时请用新合约代码重新订阅，退订旧合约时仍使用旧代码。
+
+```json
+{"cmd":"subscribe","data":{"channel":"depth","symbols":["ESH7"],"type":"futures"}}
+```
 
 ## 取消订阅
 
@@ -45,6 +55,12 @@ contextual:
     "symbols": ["AAPL.US"]
   }
 }
+```
+
+### 取消订阅美国期货
+
+```json
+{"cmd":"unsubscribe","data":{"channel":"depth","symbols":["ESH7"],"type":"futures"}}
 ```
 
 ## 服务器响应
@@ -67,14 +83,32 @@ contextual:
 }
 ```
 
+### 美国期货
+
+买卖盘各最多一档。`bids` 和 `asks` 分别返回可用的买一和卖一。某一侧没有报价时，该侧返回空数组。
+
+```json
+{
+  "cmd": "depth",
+  "data": {
+    "symbol": "ESH7",
+    "type": "futures",
+    "bids": [["7490", "1"]],
+    "asks": [["7490.75", "3"]],
+    "timestamp": 1798136100064
+  }
+}
+```
+
 ### 字段说明
 
 | 字段 | 类型 | 描述 |
 |------|------|-------------|
 | symbol | string | 交易品种 |
+| type | string | 产品类型，视返回数据而定 |
 | bids | array | 买盘档位：`[价格, 数量]` |
 | asks | array | 卖盘档位：`[价格, 数量]` |
-| timestamp | int | 服务器时间戳（毫秒） |
+| timestamp | int | Unix 时间戳，单位为毫秒。美国期货使用报价时间。 |
 
 **排序**
 - `bids`：价格降序

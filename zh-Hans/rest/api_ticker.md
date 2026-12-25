@@ -34,6 +34,7 @@ contextual:
 | 美股 | AAPL.US, TSLA.US, MSFT.US |
 | 港股 | 700.HK, 9988.HK, 3690.HK |
 | A股 | 600519.SH, 000001.SZ, 920186.BJ |
+| 美国期货 | ESH7, CLG7, GCG7, ZNH7 |
 | 中国期货 | BU2609, IC2606, AP8888 |
 | 香港期货 | HSI8888, MHI8888, HTI8888 |
 | 加密货币 | BTCUSDT, ETHUSDT, ADAUSDT |
@@ -45,6 +46,15 @@ contextual:
 | symbols | 是 | 交易产品代码，多个用逗号分隔，最多50个 |
 | type | 否 | 产品类型，可选。代码无歧义时无需传递；若返回 `AMBIGUOUS_SYMBOL` 错误，按提示传入对应值即可。可选值：`stock`、`indices`、`crypto`、`forex`、`futures` |
 
+## 美国期货请求示例
+
+> 美国期货合约有到期日，示例代码仅供参考。查询前请从[产品目录](./api_symbols)选择未到期的合约，换月后更新请求中的代码。
+
+```bash
+curl -H "X-API-Key: <YOUR_API_KEY>" \
+  "https://api.tickdb.ai/v1/market/ticker?symbols=ESH7,CLG7,GCG7,ZNH7&type=futures"
+```
+
 ## 返回字段说明
 
 | 字段 | 说明 |
@@ -52,10 +62,10 @@ contextual:
 | symbol | 交易产品 |
 | name | 产品名称；名称信息可用时返回 |
 | type | 产品类型；产品类型成功识别时返回 |
-| category | A股产品细分类别，例如 `sh_stock`、`sz_stock`、`bj_stock`、`etf`、`cn_bond`、`cn_index`；仅查询A股市场产品且分类信息可用时返回 |
+| category | A 股产品细分类别（如 `sh_stock`、`sz_stock`、`bj_stock`、`etf`、`cn_bond` 或 `cn_index`），分类信息可用时返回。美国期货在类目信息可用时也返回该字段，例如 `equity` 或 `energy`。 |
 | last_price | 最新成交价 |
 | open | 开盘价；行情统计可用时返回。传统市场通常为当日或当前交易时段开盘价，加密货币按对应行情统计窗口返回 |
-| prev_close | 昨收或参考价；行情统计可用时返回。传统市场通常为上一交易日或上一交易时段收盘价，加密货币按对应行情统计窗口返回 |
+| prev_close | 昨收或参考价；行情统计可用时返回。传统市场通常为上一交易日或上一交易时段收盘价，加密货币按对应行情统计窗口返回。美国期货的 `prev_close` 有值时为上一交易时段的结算价。 |
 | bid_price | 最优买价；盘口报价可用时返回 |
 | ask_price | 最优卖价；盘口报价可用时返回 |
 | volume_24h | 累计成交量；数据可用时返回。加密货币通常为滚动24小时成交量，传统市场通常为当日或当前交易时段成交量 |

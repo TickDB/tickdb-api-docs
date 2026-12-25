@@ -143,6 +143,7 @@ The `data` object in a WebSocket subscription response with `5004` may include t
 | --- | --- | --- |
 | `"2001"`, `"2002"`, `"5000"`, and similar | Some HTTP endpoints serialize numeric error codes as strings | Normalize with `String(code)` and handle them like the corresponding numeric code |
 | `AMBIGUOUS_SYMBOL` | An HTTP symbol matches multiple product types | Pass `type` using `data.available_types` |
+| `SUBSCRIPTIONS_UNAVAILABLE` | [WebSocket Subscriptions](./rest/api_connection_subscriptions) could not retrieve the complete list (HTTP 503) | Keep the last known state and retry later |
 | `UNAUTHORIZED` | API Key is missing before WebSocket connection | Pass `api_key` in the connection URL |
 | `INVALID_TOKEN` | API Key is invalid or no longer valid before WebSocket connection | Check or regenerate the API Key |
 | `PERMISSION_DENIED` | Insufficient permission before WebSocket connection | Check plan and connection permissions |
