@@ -1,6 +1,6 @@
 ---
 title: TickDB 文檔
-description: 統一即時行情數據 API，支援外匯、指數、美股、港股、A 股、期貨與加密貨幣。
+description: 統一即時行情數據 API，支援外匯、指數、美股、港股、A 股、期權、期貨與加密貨幣。
 ---
 
 歡迎使用 **TickDB 在線文檔**。
@@ -13,7 +13,7 @@ TickDB 是一個**面向開發者的統一即時行情數據 API**，透過單�
 
 TickDB 專為需要**可靠、低延遲、可長期依賴**行情數據的開發者所構建。
 
-透過 **一次接入（one connection）**，即可無縫存取外匯、貴金屬、指數、美股、港股、A 股、期貨與加密貨幣等市場的行情資料。
+透過 **一次接入（one connection）**，即可無縫存取外匯、貴金屬、指數、美股、港股、A 股、期權、期貨與加密貨幣等市場的行情資料。
 
 TickDB 支援多種數據形式，包括 **tick 級成交數據、盤口深度（Order Book）、K 線（Candlestick）與全量市場行情**，並提供 **財務與基本面數據、財經日曆與市場資訊**。可透過 **REST API 與 WebSocket** 接入，適用於量化交易、即時行情系統、基本面研究、交易平台與資料分析等場景。
 
@@ -31,7 +31,7 @@ TickDB 支援多種數據形式，包括 **tick 級成交數據、盤口深度�
   覆蓋A股、港股和美股；單次 REST 請求即可取得指定市場的完整行情快照，一次 WebSocket 訂閱即可持續接收該市場全部標的的即時行情更新
 
 - **多市場支援**  
-  外匯、貴金屬、指數、美股、港股、A 股、期貨、加密貨幣
+  外匯、貴金屬、指數、美股、港股、A 股、期權、期貨、加密貨幣
 
 - **財務與基本面**
   提供公司資料、財務報表、估值、行業、分紅和股東持倉等數據
@@ -157,12 +157,18 @@ tickdb ticker BTCUSDT,XAUUSD,AAPL.US
 
 ### 通用行情接口
 
-- [可用交易品種](./rest/api_symbols) - 查詢支持的交易品種
-- [行情快照](./rest/api_ticker) - 即時行情快照
-- [K 線查詢](./rest/api_kline) - 按週期和時間範圍查詢 K 線數據
-- [實時 K 線](./rest/api_kline_latest) - 查詢各標的的最新 K 線
-- [盤口深度](./rest/api_depth) - 即時買賣盤口數據
-- [逐筆成交](./rest/api_trades) - 最近逐筆及中國期貨、美國期貨歷史逐筆
+- [產品查詢](./rest/api_symbols) - 按市場和產品類型查找產品代碼
+- [行情快照](./rest/api_ticker) - 查詢一個或多個產品的最新行情
+- [K 線查詢](./rest/api_kline) - 按週期和時間範圍查詢單個產品的 K 線
+- [實時 K 線](./rest/api_kline_latest) - 取得一個或多個產品在指定週期的最新一根 K 線
+- [盤口深度](./rest/api_depth) - 查看各檔買賣報價和掛單數量
+- [逐筆成交](./rest/api_trades) - 查詢最近成交，部分市場支援查詢歷史成交
+
+### 期權接口
+
+- [期權合約目錄](./rest/api_options_contracts) - 依標的、到期日和履約價尋找合約代碼
+- [期權快照](./rest/api_options_snapshot) - 依完整合約代碼查詢報價、成交、Greeks 與隱含波動率
+- [整鏈快照](./rest/api_options_chain) - 查詢同一標的下所有可用合約的行情快照
 
 ### 股票市場接口
 
@@ -195,16 +201,20 @@ tickdb ticker BTCUSDT,XAUUSD,AAPL.US
 
 ### 其他介面
 
-- [API Key 管理](./rest/api_key_status) - 查看帳戶下各 Key 的套餐和有效期
-- [WebSocket 訂閱查詢](./rest/api_connection_subscriptions) - 依連線查看目前 Key 訂閱的標的、頻道和狀態
+- [金鑰管理](./rest/api_key_status) - 查看帳戶下各金鑰的套餐、狀態和有效期
+- [訂閱查詢](./rest/api_connection_subscriptions) - 依 WebSocket 連線查看目前 API Key 訂閱的標的、頻道和狀態
 
 ## WebSocket 文檔
 
 ### 最佳實踐
-[WebSocket 連線、壓縮、心跳與斷線重連](./websocket/websocket_quickstart)
+
+透過[連線與訂閱範例](./websocket/websocket_quickstart)了解如何訂閱行情、偵測心跳，以及在斷線後自動重連和恢復訂閱。
 
 ### Playground
-直接在七個頻道頁面查看訂閱方式與消息格式，包括 [A 股](./websocket/ticker_cn_stock)、[港股](./websocket/ticker_hk_stock)、[美股](./websocket/ticker_us_stock)全量行情及 [ticker](./websocket/ticker)、[depth](./websocket/depth)、[trade](./websocket/trade)、[ping](./websocket/ping)。
+
+- 依產品訂閱[即時行情](./websocket/ticker)、[盤口深度](./websocket/depth)和[逐筆成交](./websocket/trade)
+- 透過[心跳檢測](./websocket/ping)檢查連線狀態
+- 依市場訂閱 [A 股](./websocket/ticker_cn_stock)、[港股](./websocket/ticker_hk_stock)和[美股](./websocket/ticker_us_stock)全量行情
 
 ## 參考
 
@@ -213,4 +223,4 @@ tickdb ticker BTCUSDT,XAUUSD,AAPL.US
 
 ---
 
-**文檔版本**: v1.0.3
+**文檔版本**: v1.0.4

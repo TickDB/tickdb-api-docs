@@ -1,6 +1,6 @@
 ---
-title: APIKey管理
-description: 无需登录官网，即可查询 API Key 的到期情况，便于定时检查和设置提醒。
+title: 密钥管理
+description: 查询账户下各 API Key 的套餐、状态和有效期。
 openapi: "openapi.yaml GET /v1/apikeys/subscriptions"
 contextual:
   options:
@@ -20,7 +20,7 @@ contextual:
 
 使用自己的 API Key 查询账户名下各 Key 的到期时间和剩余秒数，无需登录官网。
 
-查看当前 Key 订阅了哪些标的和频道，请使用 [WebSocket 订阅查询](./api_connection_subscriptions)。
+查看当前 Key 订阅了哪些标的和频道，请使用 [订阅查询](./api_connection_subscriptions)。
 
 ## 请求参数
 

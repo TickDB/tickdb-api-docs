@@ -44,7 +44,7 @@ HTTP 錯誤響應至少包含 `code` 和 `message`，部分接口還會返回 `e
 
 ### WebSocket 建連後錯誤
 
-連接建立後的訂閱或消息錯誤通過 WebSocket 消息返回，`cmd` 表示觸發錯誤的命令：
+訂閱失敗時，請檢查 `cmd=subscribe` 回執中的 `code` 和 `data`。JSON 格式錯誤或無法辨識指令時，會收到 `cmd=error` 訊息。
 
 ```json
 {
@@ -63,18 +63,18 @@ HTTP 錯誤響應至少包含 `code` 和 `message`，部分接口還會返回 `e
 | ---: | --- | --- | --- |
 | `1001` | 401 | API Key 無效 | 檢查 API Key 是否正確 |
 | `1002` | 401 | 未提供 API Key | 在請求頭中添加 `X-API-Key` |
-| `1004` | 403 | 權限不足 | 檢查當前套餐權限 |
+| `1004` | 403 | 權限不足 | 確認目前方案是否支援所請求的介面和產品 |
 | `1005` | 401 | API Key 已過期 | 續費或升級套餐後重試 |
 
 ### 參數錯誤（2xxx）
 
 | 錯誤碼 | HTTP／場景 | 含義 | 處理建議 |
 | ---: | --- | --- | --- |
-| `2001` | 400／WS 消息 | 請求參數錯誤 | 根據 `message` 檢查缺失參數、格式或參數組合 |
-| `2002` | 404／WS 消息 | 交易品種不存在或不受支持 | 使用 `/v1/symbols/available` 查詢可用代碼 |
+| `2001` | 400／WS 訊息 | 請求參數或訊息格式錯誤 | 根據 `message` 檢查參數。WebSocket 請求也需核對 JSON 格式和 `cmd` 指令 |
+| `2002` | 404／WS 訊息 | 找不到產品或暫無可用快照 | 在[產品查詢](./rest/api_symbols)或[期權合約目錄](./rest/api_options_contracts)中核對代碼 |
 | `2003` | 400／WS 消息 | 時間範圍無效；在部分 WebSocket 訂閱中也表示代碼存在歧義 | 根據 `message` 和 `data` 修正時間，或補充 `type` |
 | `2004` | 400 | 請求數量超過接口限制 | 根據對應接口說明減少請求數量 |
-| `2005` | 400 | 交易產品代碼格式不受支持 | 使用數據規範中公開的代碼格式 |
+| `2005` | 400／WS 訊息 | 交易產品代碼格式不受支持 | 使用數據規範中公開的代碼格式 |
 | `2006` | 400／WS 消息 | 代碼後綴與請求的 `type` 衝突 | 修正代碼或 `type`，確保二者一致 |
 | `2008` | HTTP 406 | REST 全量行情快照請求未宣告支援的壓縮格式 | 在 `Accept-Encoding` 中宣告客戶端支援的 `gzip`、`br` 或 `zstd`，然後重新請求。[REST 壓縮範例](./rest/api_ticker_hk_stock) |
 | `2008` | WebSocket 訂閱訊息 | 訂閱全量行情時，目前的連線未協商 `permessage-deflate` | 啟用該擴充功能並重新連線。確認交握回應包含該擴充功能後，再次訂閱。[WebSocket 壓縮範例](./websocket/ticker_hk_stock) |
@@ -85,12 +85,12 @@ HTTP 請求中的代碼歧義返回字符串 `AMBIGUOUS_SYMBOL`；WebSocket 訂�
 
 | 錯誤碼 | HTTP／場景 | 含義 | 處理建議 |
 | ---: | --- | --- | --- |
-| `3001` | 429 | 請求頻率超限 | 根據 `Retry-After` 等待後重試 |
+| `3001` | 429／WS 訊息 | 請求受限 | HTTP 依 `Retry-After` 或 `data.retry_after` 指定的秒數等待後重試。WebSocket 查看 `data.retryable` 和 `data.retry_after` |
 | `3002` | 403 | 配額已用盡 | 等待配額重置或升級套餐 |
 | `3003` | 429 | WebSocket 連接數超限 | 關閉不再使用的連接 |
 | `3004` | 403／WS 消息 | 訂閱數量超限 | 取消部分訂閱或減少代碼數量 |
 | `3005` | 429 | 該代碼短時間內請求過於頻繁 | 短暫等待後重試，避免集中重複請求同一代碼 |
-| `3006` | 403 | 當前套餐不支持該交易產品 | 更換產品或調整套餐 |
+| `3006` | 403／WS 訊息 | 當前套餐不支持該交易產品 | 更換產品或調整套餐 |
 | `3007` | 403 | K 線查詢範圍超過當前套餐限制 | 縮短歷史範圍或調整套餐 |
 | `3008` | 403 | 當前套餐不支持按時間範圍查詢 K 線 | 改用支持的查詢方式或調整套餐 |
 | `3009` | 403 | 當前 API Key 無權訪問該接口 | 檢查 API Key 權限或調整套餐 |
@@ -100,42 +100,49 @@ HTTP 請求中的代碼歧義返回字符串 `AMBIGUOUS_SYMBOL`；WebSocket 訂�
 
 ### WebSocket 頻道權限錯誤（4xxx）
 
-當前公開 WebSocket 連接使用以下 4xxx 錯誤：
-
 | 錯誤碼 | 含義 | 處理建議 |
 | ---: | --- | --- |
 | `4005` | 當前 API Key 無權訂閱該頻道 | 檢查 WebSocket 頻道權限 |
-
-非法 JSON 和未知命令當前均返回 `cmd="error"`、`code=2001`。`4001–4004` 不屬於當前公開接口的返回契約，因此不應依賴這些代碼編寫客戶端邏輯。
 
 ### 服務錯誤（5xxx）
 
 | 錯誤碼 | HTTP／場景 | 含義 | 處理建議 |
 | ---: | --- | --- | --- |
-| `5000` | 500 | 服務器內部錯誤 | 稍後重試；持續出現時聯繫支持 |
+| `5000` | 500 | 請求處理失敗 | 稍後重試，若問題持續請聯絡客服 |
 | `5001` | 503 | 市場數據暫不可用 | 稍後重試 |
 | `5002` | 503 | 服務暫時不可用 | 稍後重試 |
-| `5003` | 503 | 當前請求暫無可用的數據服務 | 稍後重試，或更換交易產品／查詢條件 |
-| `5004` | 503／WS 消息 | 實時行情暫不可用 | 稍後重試響應中標記為可重試的代碼 |
+| `5003` | 503／WS 訊息 | 請求的資料暫時無法取得 | 稍後重試。若全量行情訂閱失敗，保留連線並重新傳送訂閱請求 |
+| `5004` | 503／WS 訊息 | 行情暫時無法取得 | HTTP 稍後重試。WebSocket 依回執判斷哪些代碼需要重試 |
 | `5005` | 503 | 復權因子暫不可用 | 稍後重試或改用未復權 K 線 |
 | `5006` | 422 | 當前週期缺少生成復權 K 線所需的基礎數據 | 更換週期或改用未復權 K 線 |
 
-`5004` 的 WebSocket 訂閱響應中，`data` 可能包含以下字段：
+### WebSocket 訂閱重試
+
+收到 `3001` 時，若回執提供 `data.retry_after`，請等待指定秒數後再試。
+
+以下 `5004` 回執中，`BTCUSDT` 已訂閱成功，只需重試 `ETHUSDT`。
 
 ```json
 {
-  "channel": "ticker",
-  "symbols": ["700.HK"],
-  "failed_symbols": ["AAPL.US", "BTCUSDT"],
-  "retryable_symbols": ["AAPL.US"],
-  "retryable": true
+  "cmd": "subscribe",
+  "code": 5004,
+  "message": "Subscription temporarily unavailable, please retry",
+  "data": {
+    "channel": "ticker",
+    "symbols": ["BTCUSDT"],
+    "failed_symbols": ["ETHUSDT", "BAD_CODE"],
+    "retryable_symbols": ["ETHUSDT"],
+    "retryable": true
+  }
 }
 ```
 
-- `symbols`：已經訂閱成功的代碼，不要重複訂閱
-- `failed_symbols`：本次未成功的全部代碼
-- `retryable_symbols`：可以稍後重試的代碼子集
-- `retryable`：是否存在可重試代碼
+- `data.symbols` 列出已成功訂閱的代碼，無須重複訂閱。
+- `data.failed_symbols` 列出本次訂閱失敗的所有代碼。
+- `data.retryable` 表示是否可以重試。若回傳 `data.retryable_symbols`，只重試其中列出的代碼。
+- 若 `5004` 回執僅回傳 `data.retryable=true`，可稍後重試本次請求。
+
+查看[斷線重連與重新訂閱範例](./websocket/websocket_quickstart)，了解如何保留已成功的訂閱並重試失敗項目。
 
 ## 字符串錯誤碼
 
@@ -143,7 +150,7 @@ HTTP 請求中的代碼歧義返回字符串 `AMBIGUOUS_SYMBOL`；WebSocket 訂�
 | --- | --- | --- |
 | `"2001"`、`"2002"`、`"5000"` 等 | 部分 HTTP 接口以字符串返回數字錯誤碼 | 使用 `String(code)` 後按相同數字錯誤碼處理 |
 | `AMBIGUOUS_SYMBOL` | HTTP 請求中的代碼存在多個產品類型 | 根據 `data.available_types` 傳入 `type` |
-| `SUBSCRIPTIONS_UNAVAILABLE` | [WebSocket 訂閱查詢](./rest/api_connection_subscriptions)暫時無法取得完整清單（HTTP 503） | 稍後重試，保留上次已知狀態 |
+| `SUBSCRIPTIONS_UNAVAILABLE` | [訂閱查詢](./rest/api_connection_subscriptions)暫時無法取得完整清單（HTTP 503） | 稍後重試，保留上次已知狀態 |
 | `UNAUTHORIZED` | WebSocket 建連前缺少 API Key | 在連接 URL 中傳入 `api_key` |
 | `INVALID_TOKEN` | WebSocket 建連前 API Key 無效或已失效 | 檢查或重新生成 API Key |
 | `PERMISSION_DENIED` | WebSocket 建連前權限不足 | 檢查套餐和連接權限 |
@@ -158,7 +165,7 @@ HTTP 請求中的代碼歧義返回字符串 `AMBIGUOUS_SYMBOL`；WebSocket 訂�
 | `40101` | 401 | 身份驗證失敗 | 檢查 API Key |
 | `40404` | 404 | 請求的資源不存在 | 檢查代碼、對象 ID 或查詢條件 |
 | `40405` | 404 | 查詢條件下沒有可用業務數據 | 更換代碼、日期範圍或查詢條件 |
-| `50001` | 500 | 接口內部錯誤 | 稍後重試；持續出現時聯繫支持 |
+| `50001` | 500 | 請求處理失敗 | 稍後重試，若問題持續請聯絡客服 |
 
 ## 錯誤處理示例
 
@@ -185,7 +192,7 @@ async function fetchTicker(symbol) {
 
   if (!response.ok || String(body.code) !== '0') {
     const code = String(body.code ?? 'UNKNOWN');
-    const retryAfter = response.headers.get('Retry-After');
+    const retryAfter = response.headers.get('Retry-After') ?? body.data?.retry_after;
     const message = code === '3001' && retryAfter
       ? `請求頻率超限，請在 ${retryAfter} 秒後重試`
       : body.message || `HTTP ${response.status}`;
@@ -225,6 +232,8 @@ def fetch_ticker(symbol, api_key):
     code = str(body.get('code', 'UNKNOWN'))
     if not response.ok or code != '0':
         retry_after = response.headers.get('Retry-After')
+        if not retry_after and isinstance(body.get('data'), dict):
+            retry_after = body['data'].get('retry_after')
         if code == '3001' and retry_after:
             message = f'請求頻率超限，請在 {retry_after} 秒後重試'
         else:

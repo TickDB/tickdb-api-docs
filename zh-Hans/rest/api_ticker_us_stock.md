@@ -1,5 +1,5 @@
 ---
-title: 美股全量行情快照（REST）
+title: 美股全量行情
 description: 获取美股市场当前全量行情快照。
 openapi: "openapi.yaml GET /v1/market/ticker/us-stock"
 contextual:
@@ -109,3 +109,8 @@ request.on("error", console.error);
 | └─ price_change_24h | 相对昨收的价格变化；数据不可用时不返回。 |
 | └─ price_change_percent_24h | 相对昨收的价格变化百分比；数据不可用时不返回。 |
 | └─ timestamp | Unix 时间戳，单位为毫秒。 |
+| └─ pre_market_quote | 盘前行情。 |
+| └─ post_market_quote | 盘后行情。 |
+| └─ overnight_quote | 夜盘行情。 |
+
+盘前、盘后和夜盘行情的字段说明见[行情快照](./api_ticker)。

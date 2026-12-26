@@ -44,7 +44,7 @@ Authentication errors that occur before the WebSocket upgrade completes are regu
 
 ### Errors After WebSocket Connection
 
-Subscription or message errors after the connection is established are delivered as WebSocket messages. `cmd` identifies the command that caused the error:
+For subscription failures, check `code` and `data` in the `cmd=subscribe` acknowledgement. Invalid JSON or an unknown command produces a `cmd=error` message.
 
 ```json
 {
@@ -63,18 +63,18 @@ Subscription or message errors after the connection is established are delivered
 | ---: | --- | --- | --- |
 | `1001` | 401 | Invalid API Key | Check the API Key |
 | `1002` | 401 | API Key is missing | Add `X-API-Key` to the request headers |
-| `1004` | 403 | Insufficient permissions | Check the current plan permissions |
+| `1004` | 403 | Insufficient permissions | Check whether your plan covers the requested endpoint and product |
 | `1005` | 401 | API Key has expired | Renew or upgrade the plan, then retry |
 
 ### Parameter Errors (2xxx)
 
 | Code | HTTP / Context | Meaning | Recommended Action |
 | ---: | --- | --- | --- |
-| `2001` | 400 / WS message | Invalid request parameters | Use `message` to check missing fields, formats, or parameter combinations |
-| `2002` | 404 / WS message | Symbol does not exist or is unsupported | Query `/v1/symbols/available` for supported symbols |
+| `2001` | 400 / WS message | Invalid parameters or message format | Check the parameters indicated by `message`. For WebSocket requests, also check the JSON syntax and `cmd` value |
+| `2002` | 404 / WS message | Product not found or no snapshot available | Verify the symbol in [Available Symbols](./rest/api_symbols) or the [option contract directory](./rest/api_options_contracts) |
 | `2003` | 400 / WS message | Invalid time range; in some WebSocket subscriptions it also indicates an ambiguous symbol | Correct the time range, or use `message` and `data` to provide `type` |
 | `2004` | 400 | Request count exceeds an endpoint limit | Reduce the request size according to that endpoint's documentation |
-| `2005` | 400 | Symbol format is unsupported | Use a public symbol format from the data specification |
+| `2005` | 400 / WS message | Symbol format is unsupported | Use a public symbol format from the data specification |
 | `2006` | 400 / WS message | Symbol suffix conflicts with the requested `type` | Correct the symbol or `type` so they agree |
 | `2008` | HTTP 406 | The REST full-market snapshot request did not advertise a supported compression format | Set `Accept-Encoding` to a format your client can decode (`gzip`, `br`, or `zstd`), then retry. [REST compression example](./rest/api_ticker_hk_stock) |
 | `2008` | WebSocket subscription message | The connection did not negotiate `permessage-deflate` for a full-market subscription | Enable the extension and reconnect. Confirm that the handshake negotiated it, then resubscribe. [WebSocket compression example](./websocket/ticker_hk_stock) |
@@ -85,12 +85,12 @@ An ambiguous symbol in an HTTP request returns the string `AMBIGUOUS_SYMBOL`. An
 
 | Code | HTTP / Context | Meaning | Recommended Action |
 | ---: | --- | --- | --- |
-| `3001` | 429 | Rate limit exceeded | Wait for the `Retry-After` duration before retrying |
+| `3001` | 429 / WS message | Request limited | For HTTP, wait the number of seconds in `Retry-After` or `data.retry_after`. For WebSocket, check `data.retryable` and `data.retry_after` |
 | `3002` | 403 | Quota exhausted | Wait for quota reset or upgrade the plan |
 | `3003` | 429 | WebSocket connection limit exceeded | Close unused connections |
 | `3004` | 403 / WS message | Subscription limit exceeded | Unsubscribe or reduce the number of symbols |
 | `3005` | 429 | Too many requests for the same symbol in a short period | Wait briefly and avoid concentrated duplicate requests |
-| `3006` | 403 | Product is unavailable on the current plan | Use another product or change the plan |
+| `3006` | 403 / WS message | Product is unavailable on the current plan | Use another product or change the plan |
 | `3007` | 403 | K-line history range exceeds the current plan limit | Shorten the range or change the plan |
 | `3008` | 403 | K-line time-range queries are unavailable on the current plan | Use a supported query mode or change the plan |
 | `3009` | 403 | The API Key cannot access this endpoint | Check API Key permissions or change the plan |
@@ -100,42 +100,49 @@ An ambiguous symbol in an HTTP request returns the string `AMBIGUOUS_SYMBOL`. An
 
 ### WebSocket Channel Permission Errors (4xxx)
 
-The current public WebSocket connection uses the following 4xxx error:
-
 | Code | Meaning | Recommended Action |
 | ---: | --- | --- |
 | `4005` | The API Key cannot subscribe to this channel | Check WebSocket channel permissions |
-
-Invalid JSON and unknown commands currently return `cmd="error"` with `code=2001`. Codes `4001–4004` are not part of the current public response contract, so clients should not depend on them.
 
 ### Service Errors (5xxx)
 
 | Code | HTTP / Context | Meaning | Recommended Action |
 | ---: | --- | --- | --- |
-| `5000` | 500 | Internal server error | Retry later; contact support if it persists |
+| `5000` | 500 | The request could not be processed | Retry later. Contact support if the problem persists |
 | `5001` | 503 | Market data temporarily unavailable | Retry later |
 | `5002` | 503 | Service temporarily unavailable | Retry later |
-| `5003` | 503 | No data service is currently available for this request | Retry later or change the symbol or query |
-| `5004` | 503 / WS message | Real-time market data temporarily unavailable | Retry only the symbols marked as retryable after a short delay |
+| `5003` | 503 / WS message | Requested data temporarily unavailable | Retry later. For a full-market subscription, resend the request on the same connection |
+| `5004` | 503 / WS message | Market data temporarily unavailable | Retry HTTP later. For WebSocket, check the acknowledgement for retry instructions |
 | `5005` | 503 | Adjustment factors temporarily unavailable | Retry later or request unadjusted K-lines |
 | `5006` | 422 | Base data required to generate adjusted K-lines is unavailable for this interval | Use another interval or request unadjusted K-lines |
 
-The `data` object in a WebSocket subscription response with `5004` may include these fields:
+### Retrying WebSocket Subscriptions
+
+For `3001`, wait the number of seconds in `data.retry_after` if the acknowledgement includes it.
+
+In this `5004` acknowledgement, `BTCUSDT` is already subscribed. Retry only `ETHUSDT`.
 
 ```json
 {
-  "channel": "ticker",
-  "symbols": ["700.HK"],
-  "failed_symbols": ["AAPL.US", "BTCUSDT"],
-  "retryable_symbols": ["AAPL.US"],
-  "retryable": true
+  "cmd": "subscribe",
+  "code": 5004,
+  "message": "Subscription temporarily unavailable, please retry",
+  "data": {
+    "channel": "ticker",
+    "symbols": ["BTCUSDT"],
+    "failed_symbols": ["ETHUSDT", "BAD_CODE"],
+    "retryable_symbols": ["ETHUSDT"],
+    "retryable": true
+  }
 }
 ```
 
-- `symbols`: symbols already subscribed successfully; do not subscribe to them again
-- `failed_symbols`: all symbols that were not subscribed in this request
-- `retryable_symbols`: the subset that can be retried later
-- `retryable`: whether at least one symbol can be retried
+- `data.symbols` lists successful subscriptions. Keep them active without resubscribing.
+- `data.failed_symbols` lists all symbols that failed in this request.
+- `data.retryable` indicates whether you can retry. If `data.retryable_symbols` is present, retry only the symbols on that list.
+- If the only information in `data` for `5004` is `retryable=true`, retry the request after a short delay.
+
+See the [reconnection and resubscription example](./websocket/websocket_quickstart) for how to keep successful subscriptions and retry eligible symbols.
 
 ## String Error Codes
 
@@ -143,7 +150,7 @@ The `data` object in a WebSocket subscription response with `5004` may include t
 | --- | --- | --- |
 | `"2001"`, `"2002"`, `"5000"`, and similar | Some HTTP endpoints serialize numeric error codes as strings | Normalize with `String(code)` and handle them like the corresponding numeric code |
 | `AMBIGUOUS_SYMBOL` | An HTTP symbol matches multiple product types | Pass `type` using `data.available_types` |
-| `SUBSCRIPTIONS_UNAVAILABLE` | [WebSocket Subscriptions](./rest/api_connection_subscriptions) could not retrieve the complete list (HTTP 503) | Keep the last known state and retry later |
+| `SUBSCRIPTIONS_UNAVAILABLE` | [List Subscriptions](./rest/api_connection_subscriptions) could not retrieve the complete list (HTTP 503) | Keep the last known state and retry later |
 | `UNAUTHORIZED` | API Key is missing before WebSocket connection | Pass `api_key` in the connection URL |
 | `INVALID_TOKEN` | API Key is invalid or no longer valid before WebSocket connection | Check or regenerate the API Key |
 | `PERMISSION_DENIED` | Insufficient permission before WebSocket connection | Check plan and connection permissions |
@@ -158,7 +165,7 @@ The following five-digit codes apply to standard financial and fundamental endpo
 | `40101` | 401 | Authentication failed | Check the API Key |
 | `40404` | 404 | Requested resource not found | Check the symbol, object ID, or query |
 | `40405` | 404 | No business data is available for the query | Change the symbol, date range, or query |
-| `50001` | 500 | Internal endpoint error | Retry later; contact support if it persists |
+| `50001` | 500 | The request could not be processed | Retry later. Contact support if the problem persists |
 
 ## Error Handling Examples
 
@@ -185,7 +192,7 @@ async function fetchTicker(symbol) {
 
   if (!response.ok || String(body.code) !== '0') {
     const code = String(body.code ?? 'UNKNOWN');
-    const retryAfter = response.headers.get('Retry-After');
+    const retryAfter = response.headers.get('Retry-After') ?? body.data?.retry_after;
     const message = code === '3001' && retryAfter
       ? `Rate limit exceeded; retry after ${retryAfter} seconds`
       : body.message || `HTTP ${response.status}`;
@@ -225,6 +232,8 @@ def fetch_ticker(symbol, api_key):
     code = str(body.get('code', 'UNKNOWN'))
     if not response.ok or code != '0':
         retry_after = response.headers.get('Retry-After')
+        if not retry_after and isinstance(body.get('data'), dict):
+            retry_after = body['data'].get('retry_after')
         if code == '3001' and retry_after:
             message = f'Rate limit exceeded; retry after {retry_after} seconds'
         else:

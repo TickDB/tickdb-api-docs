@@ -36,7 +36,7 @@ contextual:
 |---|:---:|---|
 | `symbol` | Yes | Stock symbol |
 | `type` | No | Product type; currently supports `stock` |
-| `limit` | No | Number of records per page; default `200`, range `1–500` |
+| `limit` | No | Records per page. Defaults to `100`. Accepts `1–500`. |
 | `cursor` | No | Pagination cursor. Omit it on the first request; for the next page, pass the previous response's top-level `page.next_cursor` value |
 
 ## Request Example

@@ -52,14 +52,14 @@ The balance sheet is point-in-time data for a specific date and is not applicabl
 | `AssetTurnDf` | Asset turnover | Multiple |
 | `BPS` | Book value per share | Per-share amount |
 | `CashSTInvest` | Cash and short-term investments | Monetary amount |
-| `Inventory` | Inventory and receivables | Monetary amount |
+| `Inventory` | Inventory | Monetary amount |
 | `LTInvest` | Long-term investments | Monetary amount |
 | `Leverage` | Equity multiplier | Multiple |
-| `NPPE` | Long-term investments | Monetary amount |
+| `NPPE` | Net property, plant and equipment | Monetary amount |
 | `NetDebt` | Net debt | Monetary amount |
-| `TotalAssets` | Assets and liabilities | Monetary amount |
-| `TotalLiability` | Assets and liabilities | Monetary amount |
-| `TotalReceiv` | Inventory and receivables | Monetary amount |
+| `TotalAssets` | Total assets | Monetary amount |
+| `TotalLiability` | Total liabilities | Monetary amount |
+| `TotalReceiv` | Total receivables | Monetary amount |
 
 ## Cash Flow Statement (`CF`)
 

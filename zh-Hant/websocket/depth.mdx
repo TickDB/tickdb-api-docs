@@ -17,11 +17,22 @@ contextual:
 | 全量套餐（A 股、港股、美股） | ✅ |
 | 企業版 | ✅ |
 
-## 支援市場
+## 支持的市場
 
-支援市場：美股、港股、A股、中國期貨、美國期貨、加密貨幣
+| 市場（每側檔位） | 產品代碼範例 |
+| --- | --- |
+| 美股（1檔） | AAPL.US |
+| 港股（10檔） | 700.HK |
+| A 股（5檔） | 600519.SH |
+| 美股期權（1檔） | NVDA270104C00132000 |
+| 美國期貨（1檔） | ESH7 |
+| 中國期貨（1檔） | RB8888 |
+| 香港期貨（10檔） | HSI8888 |
+| 加密貨幣（最高20檔） | BTCUSDT |
 
 ## 訂閱
+
+[建立連線](./websocket_quickstart)後，將要訂閱的[產品代碼](../data-specification)填入 `data.symbols` 陣列。
 
 ```json
 {
@@ -35,17 +46,9 @@ contextual:
 
 > `type` 對本次請求中的全部代碼生效。混合訂閱不同產品類型時請省略 `type`。代碼存在歧義時，請按產品類型拆分訂閱並傳入對應值。
 
-### 訂閱美國期貨
-
-連線至 `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`。
-
-> 美國期貨合約有到期日。訂閱前請從[產品目錄](../rest/api_symbols)選擇未到期的合約，將範例中的 `ESH7` 換成對應代碼。換月時請用新合約代碼重新訂閱，取消訂閱舊合約時仍使用舊代碼。
-
-```json
-{"cmd":"subscribe","data":{"channel":"depth","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## 取消訂閱
+
+下例取消 `AAPL.US` 的訂閱，繼續接收 `BTCUSDT` 的推送。
 
 ```json
 {
@@ -57,13 +60,9 @@ contextual:
 }
 ```
 
-### 取消訂閱美國期貨
-
-```json
-{"cmd":"unsubscribe","data":{"channel":"depth","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## 服務器響應
+
+每則 `depth` 訊息包含一個產品的買賣盤。`data.bids[0]` 和 `data.asks[0]` 分別為買一和賣一。實際檔位數取決於可用報價，沒有報價的一側回傳 `[]`。
 
 ```json
 {
@@ -83,23 +82,6 @@ contextual:
 }
 ```
 
-### 美國期貨
-
-買賣盤各最多一檔。`bids` 和 `asks` 分別回傳可用的買一和賣一。某一側沒有報價時，該側回傳空陣列。
-
-```json
-{
-  "cmd": "depth",
-  "data": {
-    "symbol": "ESH7",
-    "type": "futures",
-    "bids": [["7490", "1"]],
-    "asks": [["7490.75", "3"]],
-    "timestamp": 1798136100064
-  }
-}
-```
-
 ### 字段說明
 
 | 字段 | 類型 | 描述 |
@@ -108,7 +90,7 @@ contextual:
 | type | string | 產品類型，視回傳資料而定 |
 | bids | array | 買盤檔位：`[價格, 數量]` |
 | asks | array | 賣盤檔位：`[價格, 數量]` |
-| timestamp | int | Unix 時間戳，單位為毫秒。美國期貨使用報價時間。 |
+| timestamp | int | 盤口更新時間，Unix 毫秒時間戳。 |
 
 **排序**
 - `bids`：價格降序

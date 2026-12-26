@@ -1,5 +1,5 @@
 ---
-title: A股全量行情
+title: A 股全量行情
 description: 獲取A股市場當前全量行情快照。
 openapi: "openapi.zh-Hant.yaml GET /v1/market/ticker/cn-stock"
 contextual:

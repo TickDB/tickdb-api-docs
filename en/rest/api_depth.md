@@ -1,6 +1,6 @@
 ---
 title: Order Book
-description: Retrieve real-time order book depth (bids & asks) for a trading symbol.
+description: Get real-time bid and ask prices and order quantities at each price level for one symbol.
 openapi: "openapi.en.yaml GET /v1/market/depth"
 contextual:
   options:
@@ -19,47 +19,48 @@ contextual:
 | Enterprise | ✅ |
 
 ## Notes
-- bids sorted by price descending
-- asks sorted by price ascending
-- The number of returned levels is determined by the depth supported by each market
-- timestamp in milliseconds (UTC)
+
+- Query one symbol per request. Each level contains a price and a quantity, both returned as strings.
+- Depth depends on the market and available quotes. You may receive fewer levels when the market is closed or liquidity is limited.
 
 ## Supported Markets
 
-| Market | Examples | Levels per side |
-|--------|----------|-----------------|
-| US Stocks | AAPL.US, TSLA.US, MSFT.US | 1 |
-| HK Stocks | 700.HK, 9988.HK, 3690.HK | 10 |
-| A-Shares | 600519.SH, 000001.SZ, 920186.BJ | 5 |
-| US Futures | ESH7, CLG7, GCG7, ZNH7 | Up to 1 |
-| China Futures | BU2609, RB8888, AP8888 | 1 |
-| Hong Kong Futures | HSI8888, MHI8888, HTI8888 | 10 |
-| Crypto | BTCUSDT, ETHUSDT, ADAUSDT, OKBUSDT | Up to 1,000 |
-
-The table shows the maximum supported levels per side. Supported depth varies by product, and the actual number may be lower when the market is closed, liquidity is limited, or some levels have no quotes.
+| Market (levels per side) | Example symbol |
+| --- | --- |
+| US Stocks (1) | AAPL.US |
+| HK Stocks (10) | 700.HK |
+| A-Shares (5) | 600519.SH |
+| US Options (1) | NVDA270104C00132000 |
+| US Futures (1) | ESH7 |
+| China Futures (1) | RB8888 |
+| Hong Kong Futures (10) | HSI8888 |
+| Crypto (up to 1,000) | BTCUSDT |
 
 ## Request Parameters
 
-| Parameter | Required | Description |
-|-----------|----------|-------------|
-| symbol | Yes | Trading symbol code |
-| type | No | Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures` |
+| Parameter | Description |
+| --- | --- |
+| symbol | Required. Trading symbol, such as `700.HK`. |
+| type | Optional. If you receive `AMBIGUOUS_SYMBOL`, specify a product type from the response. |
 
-## US Futures Request Example
+## Request Example
 
-> US futures contracts expire. Before running this example, choose an unexpired contract from the [product catalog](./api_symbols). Update the symbol when you roll to a new contract.
+This example retrieves the order book for the Hong Kong stock `700.HK`.
 
 ```bash
 curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/depth?symbol=ESH7&type=futures"
+  "https://api.tickdb.ai/v1/market/depth?symbol=700.HK"
 ```
+
+`data.bids[0]` and `data.asks[0]` are the best bid and ask. Each level is a `[price, quantity]` pair. An empty array means there are no quotes on that side.
 
 ## Response Fields
 
 | Field | Description |
-|-------|-------------|
-| symbol | Trading Symbol |
-| type | Product type |
-| timestamp | Data timestamp (milliseconds, UTC) |
-| bids | Bid array, each element is [price, quantity]. US futures return up to one level. |
-| asks | Ask array, each element is [price, quantity]. US futures return up to one level. |
+| --- | --- |
+| symbol | Trading symbol. |
+| type | Product type. |
+| timestamp | Order book update time in Unix milliseconds. |
+| bids | Bid levels as `[price, quantity]` pairs, sorted by price from highest to lowest. |
+| asks | Ask levels as `[price, quantity]` pairs, sorted by price from lowest to highest. |
+| midpoint | Average of the best bid and ask prices, returned as a string for US options only. |

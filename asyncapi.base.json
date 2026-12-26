@@ -2,8 +2,8 @@
   "asyncapi": "3.0.0",
   "info": {
     "title": "TickDB WebSocket API",
-    "version": "1.0.3",
-    "description": "Unified real-time market data WebSocket API for forex, indices, US stocks, HK stocks, A-shares, futures, and crypto.",
+    "version": "1.0.4",
+    "description": "Subscribe to real-time quotes, order books and trades across markets.",
     "contact": {
       "email": "support@tickdb.ai"
     }
@@ -58,14 +58,20 @@
               "oneOf": [
                 { "type": "integer" },
                 { "type": "string" }
-              ]
+              ],
+              "not": {
+                "enum": [
+                  0,
+                  "0"
+                ]
+              }
             },
             "message": {
               "type": "string",
               "description": "Human-readable error message"
             },
             "data": {
-              "description": "Optional error context",
+              "description": "For failed subscriptions, retryable indicates whether to retry, retryable_symbols lists the symbols to retry, and retry_after gives the wait in seconds.",
               "oneOf": [
                 { "type": "null" },
                 { "type": "object", "additionalProperties": true },
@@ -75,6 +81,67 @@
           },
           "required": ["cmd", "code", "message"]
         }
+      }
+    },
+    "schemas": {
+      "SubscriptionAcknowledgement": {
+        "type": "object",
+        "properties": {
+          "cmd": {
+            "type": "string",
+            "enum": [
+              "subscribe",
+              "unsubscribe"
+            ]
+          },
+          "code": {
+            "type": "integer",
+            "const": 0
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "channel": {
+                "type": "string",
+                "enum": [
+                  "ticker",
+                  "depth",
+                  "trade"
+                ]
+              },
+              "symbols": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Symbols added to or removed from the subscription."
+              },
+              "failed_symbols": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Symbols that failed in a partially successful subscription"
+              }
+            },
+            "required": [
+              "channel",
+              "symbols"
+            ]
+          }
+        },
+        "required": [
+          "cmd",
+          "code",
+          "message",
+          "data"
+        ]
       }
     }
   },
@@ -468,17 +535,6 @@
           "contentType": "application/json",
           "examples": [
             {
-              "name": "subscribe-us-futures",
-              "payload": {
-                "cmd": "subscribe",
-                "data": {
-                  "channel": "ticker",
-                  "symbols": ["ESH7"],
-                  "type": "futures"
-                }
-              }
-            },
-            {
               "name": "subscribe",
               "payload": {
                 "cmd": "subscribe",
@@ -504,13 +560,24 @@
               }
             },
             {
-              "name": "unsubscribe-us-futures",
+              "name": "subscribe-us-options",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": ["NVDA270104C00132000"],
+                  "type": "options"
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options",
               "payload": {
                 "cmd": "unsubscribe",
                 "data": {
                   "channel": "ticker",
-                  "symbols": ["ESH7"],
-                  "type": "futures"
+                  "symbols": ["NVDA270104C00132000"],
+                  "type": "options"
                 }
               }
             }
@@ -547,14 +614,15 @@
                       "type": "string"
                     },
                     "examples": [
-                      "AAPL.US",
-                      "700.HK",
-                      "EURUSD",
-                      "XAUUSD",
-                      "BTCUSDT",
-                      "IC2606"
+                      ["AAPL.US", "BTCUSDT"],
+                      ["700.HK"],
+                      ["600519.SH"],
+                      ["EURUSD", "XAUUSD"],
+                      ["SPX"],
+                      ["AP8888"],
+                      ["ESH7"]
                     ],
-                    "description": "Symbols to subscribe to or unsubscribe from. US futures contracts expire. Subscribe to the new symbol at rollover and use the old symbol to unsubscribe from the previous contract."
+                    "description": "Symbols to subscribe to or unsubscribe from."
                   },
                   "type": {
                     "type": "string",
@@ -563,9 +631,10 @@
                       "indices",
                       "crypto",
                       "forex",
-                      "futures"
+                      "futures",
+                      "options"
                     ],
-                    "description": "Symbol type, optional. Not required when the symbol is unambiguous; if the server returns an AMBIGUOUS_SYMBOL error, pass the value as indicated"
+                    "description": "Product type for all symbols in this request. Omit it when combining product types."
                   }
                 },
                 "required": [
@@ -587,6 +656,23 @@
           "contentType": "application/json",
           "examples": [
             {
+              "name": "crypto",
+              "payload": {
+                "cmd": "ticker",
+                "data": {
+                  "symbol": "BTCUSDT",
+                  "type": "crypto",
+                  "last_price": "70480.57000000",
+                  "volume_24h": "23737.52989000",
+                  "high_24h": "71321.00000000",
+                  "low_24h": "69205.91000000",
+                  "price_change_24h": "-362.06000000",
+                  "price_change_percent_24h": "-0.511",
+                  "timestamp": 1773335135026
+                }
+              }
+            },
+            {
               "name": "us-futures",
               "payload": {
                 "cmd": "ticker",
@@ -601,18 +687,23 @@
               }
             },
             {
+              "name": "us-options",
               "payload": {
                 "cmd": "ticker",
                 "data": {
-                  "symbol": "BTCUSDT",
-                  "type": "crypto",
-                  "last_price": "70480.57000000",
-                  "volume_24h": "23737.52989000",
-                  "high_24h": "71321.00000000",
-                  "low_24h": "69205.91000000",
-                  "price_change_24h": "-362.06000000",
-                  "price_change_percent_24h": "-0.511",
-                  "timestamp": 1773335135026
+                  "symbol": "NVDA270104C00132000",
+                  "type": "options",
+                  "last_price": "0.83",
+                  "open": "0.9",
+                  "prev_close": "1",
+                  "bid_price": "0.84",
+                  "ask_price": "0.85",
+                  "volume_24h": "125",
+                  "high_24h": "1.05",
+                  "low_24h": "0.8",
+                  "price_change_24h": "-0.17",
+                  "timestamp": 1798133634077,
+                  "price_change_percent_24h": "-17.00"
                 }
               }
             }
@@ -637,16 +728,23 @@
                   },
                   "name": {
                     "type": "string",
-                    "description": "Product name, when available"
+                    "description": "Product name"
                   },
                   "type": {
                     "type": "string",
-                    "enum": ["stock", "indices", "crypto", "forex", "futures"],
+                    "enum": [
+                      "stock",
+                      "indices",
+                      "crypto",
+                      "forex",
+                      "futures",
+                      "options"
+                    ],
                     "description": "Symbol type"
                   },
                   "category": {
                     "type": "string",
-                    "description": "Product category, when available"
+                    "description": "Product category"
                   },
                   "last_price": {
                     "type": "string",
@@ -655,31 +753,31 @@
                   },
                   "open": {
                     "type": "string",
-                    "description": "Opening price, when available"
+                    "description": "Opening price"
                   },
                   "prev_close": {
                     "type": "string",
-                    "description": "Previous close or reference price, when available"
+                    "description": "Previous close or reference price"
                   },
                   "bid_price": {
                     "type": "string",
-                    "description": "Best bid, when available"
+                    "description": "Best bid"
                   },
                   "ask_price": {
                     "type": "string",
-                    "description": "Best ask, when available"
+                    "description": "Best ask"
                   },
                   "spread": {
                     "type": "string",
-                    "description": "Bid-ask spread for forex or metals, when available"
+                    "description": "Bid-ask spread for forex or metals"
                   },
                   "volume_24h": {
                     "type": "string",
-                    "description": "Trading volume; rolling 24 hours for crypto, usually current day or session for stocks and futures"
+                    "description": "Trading volume over the rolling 24 hours for crypto or usually the current day or session for stocks, options and futures."
                   },
                   "quote_volume_24h": {
                     "type": "string",
-                    "description": "Turnover over the same window as volume_24h, when available"
+                    "description": "Turnover over the same window as volume_24h"
                   },
                   "high_24h": {
                     "type": "string",
@@ -691,37 +789,37 @@
                   },
                   "price_change_24h": {
                     "type": "string",
-                    "description": "Price change over the same statistics window, when available"
+                    "description": "Price change over the same statistics window"
                   },
                   "price_change_percent_24h": {
                     "type": "string",
-                    "description": "Price change percentage, when available"
+                    "description": "Price change percentage"
                   },
                   "trade_session": {
                     "type": "string",
                     "enum": ["pre_market", "post_market", "overnight"],
-                    "description": "US stock extended trading session, when applicable"
+                    "description": "US stock extended trading session"
                   },
                   "quote_volume": {
                     "type": "string",
-                    "description": "Turnover in the current extended trading session, when available"
+                    "description": "Turnover in the current extended trading session"
                   },
                   "pre_market_quote": {
                     "type": "object",
-                    "description": "Pre-market quote, when available"
+                    "description": "Pre-market quote"
                   },
                   "post_market_quote": {
                     "type": "object",
-                    "description": "Post-market quote, when available"
+                    "description": "Post-market quote"
                   },
                   "overnight_quote": {
                     "type": "object",
-                    "description": "Overnight quote, when available"
+                    "description": "Overnight quote"
                   },
                   "timestamp": {
                     "type": "integer",
                     "example": 1703123456789,
-                    "description": "Unix timestamp in milliseconds. For US futures this is the last trade time, which can stay the same when the best bid or ask changes."
+                    "description": "Unix timestamp in milliseconds. Bid and ask prices may change without a change in the timestamp."
                   }
                 },
                 "required": [
@@ -736,12 +834,71 @@
               "data"
             ]
           }
+        },
+        "subscriptionAck": {
+          "name": "TickerSubscriptionAcknowledgement",
+          "title": "Subscription acknowledgement",
+          "summary": "Confirms the channel and symbols added to or removed from a subscription.",
+          "contentType": "application/json",
+          "examples": [
+            {
+              "name": "subscribe-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": ["AAPL.US", "BTCUSDT"]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": ["AAPL.US"]
+                }
+              }
+            },
+            {
+              "name": "subscribe-us-options-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": ["NVDA270104C00132000"]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": ["NVDA270104C00132000"]
+                }
+              }
+            }
+          ],
+          "payload": {
+            "$ref": "#/components/schemas/SubscriptionAcknowledgement"
+          }
         }
       }
     },
     "depth": {
       "address": "/v1/realtime",
-      "description": "Subscribe to real-time order book updates. Each bid and ask level includes a price and quantity. US futures return up to one level per side.",
+      "description": "Subscribe to real-time bid and ask prices and quantities.",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -752,17 +909,6 @@
           "summary": "Subscribe or unsubscribe to real-time order book depth updates",
           "contentType": "application/json",
           "examples": [
-            {
-              "name": "subscribe-us-futures",
-              "payload": {
-                "cmd": "subscribe",
-                "data": {
-                  "channel": "depth",
-                  "symbols": ["ESH7"],
-                  "type": "futures"
-                }
-              }
-            },
             {
               "name": "subscribe",
               "payload": {
@@ -789,13 +935,24 @@
               }
             },
             {
-              "name": "unsubscribe-us-futures",
+              "name": "subscribe-us-options",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "depth",
+                  "symbols": ["NVDA270104C00132000"],
+                  "type": "options"
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options",
               "payload": {
                 "cmd": "unsubscribe",
                 "data": {
                   "channel": "depth",
-                  "symbols": ["ESH7"],
-                  "type": "futures"
+                  "symbols": ["NVDA270104C00132000"],
+                  "type": "options"
                 }
               }
             }
@@ -832,14 +989,13 @@
                       "type": "string"
                     },
                     "examples": [
-                      "AAPL.US",
-                      "700.HK",
-                      "EURUSD",
-                      "XAUUSD",
-                      "BTCUSDT",
-                      "IC2606"
+                      ["AAPL.US", "BTCUSDT"],
+                      ["700.HK"],
+                      ["600519.SH"],
+                      ["AP8888"],
+                      ["ESH7"]
                     ],
-                    "description": "Symbols to subscribe to or unsubscribe from. US futures contracts expire. Subscribe to the new symbol at rollover and use the old symbol to unsubscribe from the previous contract."
+                    "description": "Symbols to subscribe to or unsubscribe from."
                   },
                   "type": {
                     "type": "string",
@@ -848,9 +1004,10 @@
                       "indices",
                       "crypto",
                       "forex",
-                      "futures"
+                      "futures",
+                      "options"
                     ],
-                    "description": "Symbol type, optional. Not required when the symbol is unambiguous; if the server returns an AMBIGUOUS_SYMBOL error, pass the value as indicated"
+                    "description": "Product type for all symbols in this request. Omit it when combining product types."
                   }
                 },
                 "required": [
@@ -872,19 +1029,7 @@
           "contentType": "application/json",
           "examples": [
             {
-              "name": "us-futures",
-              "payload": {
-                "cmd": "depth",
-                "data": {
-                  "symbol": "ESH7",
-                  "type": "futures",
-                  "bids": [["7490", "1"]],
-                  "asks": [["7490.75", "3"]],
-                  "timestamp": 1798136100064
-                }
-              }
-            },
-            {
+              "name": "crypto",
               "payload": {
                 "cmd": "depth",
                 "data": {
@@ -912,6 +1057,32 @@
                   "timestamp": 1703123456789
                 }
               }
+            },
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "depth",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "bids": [["7490", "1"]],
+                  "asks": [["7490.75", "3"]],
+                  "timestamp": 1798136100064
+                }
+              }
+            },
+            {
+              "name": "us-options",
+              "payload": {
+                "cmd": "depth",
+                "data": {
+                  "symbol": "NVDA270104C00132000",
+                  "type": "options",
+                  "timestamp": 1798135199507,
+                  "bids": [["0.84", "1"]],
+                  "asks": [["0.85", "2"]]
+                }
+              }
             }
           ],
           "payload": {
@@ -934,7 +1105,14 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": ["stock", "indices", "crypto", "forex", "futures"],
+                    "enum": [
+                      "stock",
+                      "indices",
+                      "crypto",
+                      "forex",
+                      "futures",
+                      "options"
+                    ],
                     "description": "Symbol type"
                   },
                   "bids": {
@@ -957,7 +1135,7 @@
                         "0.250"
                       ]
                     ],
-                    "description": "Bid orders [price, quantity]. US futures return up to one bid level."
+                    "description": "Bid levels as [price, quantity] pairs."
                   },
                   "asks": {
                     "type": "array",
@@ -979,12 +1157,12 @@
                         "0.320"
                       ]
                     ],
-                    "description": "Ask orders [price, quantity]. US futures return up to one ask level."
+                    "description": "Ask levels as [price, quantity] pairs."
                   },
                   "timestamp": {
                     "type": "integer",
                     "example": 1703123456789,
-                    "description": "Unix timestamp in milliseconds"
+                    "description": "Order book update time in Unix milliseconds."
                   }
                 },
                 "required": [
@@ -992,13 +1170,92 @@
                   "bids",
                   "asks",
                   "timestamp"
-                ]
+                ],
+                "if": {
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "options"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "bids": {
+                      "maxItems": 1
+                    },
+                    "asks": {
+                      "maxItems": 1
+                    }
+                  }
+                }
               }
             },
             "required": [
               "cmd",
               "data"
             ]
+          }
+        },
+        "subscriptionAck": {
+          "name": "DepthSubscriptionAcknowledgement",
+          "title": "Subscription acknowledgement",
+          "summary": "Confirms the channel and symbols added to or removed from a subscription.",
+          "contentType": "application/json",
+          "examples": [
+            {
+              "name": "subscribe-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "depth",
+                  "symbols": ["AAPL.US", "BTCUSDT"]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "depth",
+                  "symbols": ["AAPL.US"]
+                }
+              }
+            },
+            {
+              "name": "subscribe-us-options-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "depth",
+                  "symbols": ["NVDA270104C00132000"]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "depth",
+                  "symbols": ["NVDA270104C00132000"]
+                }
+              }
+            }
+          ],
+          "payload": {
+            "$ref": "#/components/schemas/SubscriptionAcknowledgement"
           }
         }
       }
@@ -1016,17 +1273,6 @@
           "summary": "Subscribe or unsubscribe to real-time trade execution updates",
           "contentType": "application/json",
           "examples": [
-            {
-              "name": "subscribe-us-futures",
-              "payload": {
-                "cmd": "subscribe",
-                "data": {
-                  "channel": "trade",
-                  "symbols": ["ESH7"],
-                  "type": "futures"
-                }
-              }
-            },
             {
               "name": "subscribe",
               "payload": {
@@ -1047,19 +1293,30 @@
                 "data": {
                   "channel": "trade",
                   "symbols": [
-                    "700.HK"
+                    "BTCUSDT"
                   ]
                 }
               }
             },
             {
-              "name": "unsubscribe-us-futures",
+              "name": "subscribe-us-options",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "trade",
+                  "symbols": ["NVDA270104C00132000"],
+                  "type": "options"
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options",
               "payload": {
                 "cmd": "unsubscribe",
                 "data": {
                   "channel": "trade",
-                  "symbols": ["ESH7"],
-                  "type": "futures"
+                  "symbols": ["NVDA270104C00132000"],
+                  "type": "options"
                 }
               }
             }
@@ -1096,14 +1353,13 @@
                       "type": "string"
                     },
                     "examples": [
-                      "AAPL.US",
-                      "700.HK",
-                      "EURUSD",
-                      "XAUUSD",
-                      "BTCUSDT",
-                      "IC2606"
+                      ["700.HK", "BTCUSDT"],
+                      ["AAPL.US"],
+                      ["600519.SH"],
+                      ["AP8888"],
+                      ["ESH7"]
                     ],
-                    "description": "Symbols to subscribe to or unsubscribe from. US futures contracts expire. Subscribe to the new symbol at rollover and use the old symbol to unsubscribe from the previous contract."
+                    "description": "Symbols to subscribe to or unsubscribe from."
                   },
                   "type": {
                     "type": "string",
@@ -1112,9 +1368,10 @@
                       "indices",
                       "crypto",
                       "forex",
-                      "futures"
+                      "futures",
+                      "options"
                     ],
-                    "description": "Symbol type, optional. Not required when the symbol is unambiguous; if the server returns an AMBIGUOUS_SYMBOL error, pass the value as indicated"
+                    "description": "Product type for all symbols in this request. Omit it when combining product types."
                   }
                 },
                 "required": [
@@ -1135,24 +1392,6 @@
           "summary": "Real-time trade execution data pushed from server",
           "contentType": "application/json",
           "examples": [
-            {
-              "name": "us-futures",
-              "payload": {
-                "cmd": "trade",
-                "data": {
-                  "symbol": "ESH7",
-                  "type": "futures",
-                  "trades": [
-                    {
-                      "id": "example-trade-id",
-                      "price": "7490.25",
-                      "quantity": "3",
-                      "timestamp": 1798136099535
-                    }
-                  ]
-                }
-              }
-            },
             {
               "name": "trade-array",
               "payload": {
@@ -1183,6 +1422,42 @@
                   "quantity": "7",
                   "side": "sell",
                   "timestamp": 1789958062000
+                }
+              }
+            },
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "trade",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "trades": [
+                    {
+                      "id": "example-trade-id",
+                      "price": "7490.25",
+                      "quantity": "3",
+                      "timestamp": 1798136099535
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "us-options",
+              "payload": {
+                "cmd": "trade",
+                "data": {
+                  "symbol": "NVDA270104C00132000",
+                  "type": "options",
+                  "trades": [
+                    {
+                      "id": "example-trade-id",
+                      "price": "0.83",
+                      "quantity": "3",
+                      "timestamp": 1798133634077
+                    }
+                  ]
                 }
               }
             }
@@ -1227,6 +1502,11 @@
                               "enum": ["buy", "sell", "neutral"],
                               "description": "Trade side, when available"
                             },
+                            "trade_session": {
+                              "type": "string",
+                              "enum": ["pre_market", "post_market", "overnight"],
+                              "description": "US extended trading session"
+                            },
                             "timestamp": {
                               "type": "integer",
                               "description": "Unix timestamp in milliseconds"
@@ -1249,14 +1529,17 @@
                       },
                       "type": {
                         "type": "string",
-                        "const": "futures",
-                        "description": "Symbol type"
+                        "description": "Symbol type",
+                        "enum": [
+                          "futures",
+                          "options"
+                        ]
                       },
                       "trades": {
                         "type": "array",
                         "minItems": 1,
                         "maxItems": 1,
-                        "description": "Each US futures update contains one trade in data.trades. The trade omits side.",
+                        "description": "An array containing one trade.",
                         "items": {
                           "type": "object",
                           "additionalProperties": false,
@@ -1333,6 +1616,65 @@
               "cmd",
               "data"
             ]
+          }
+        },
+        "subscriptionAck": {
+          "name": "TradeSubscriptionAcknowledgement",
+          "title": "Subscription acknowledgement",
+          "summary": "Confirms the channel and symbols added to or removed from a subscription.",
+          "contentType": "application/json",
+          "examples": [
+            {
+              "name": "subscribe-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "trade",
+                  "symbols": ["700.HK", "BTCUSDT"]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "trade",
+                  "symbols": ["BTCUSDT"]
+                }
+              }
+            },
+            {
+              "name": "subscribe-us-options-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "trade",
+                  "symbols": ["NVDA270104C00132000"]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "trade",
+                  "symbols": ["NVDA270104C00132000"]
+                }
+              }
+            }
+          ],
+          "payload": {
+            "$ref": "#/components/schemas/SubscriptionAcknowledgement"
           }
         }
       }
@@ -1518,6 +1860,12 @@
       "messages": [
         {
           "$ref": "#/channels/ticker/messages/tickerData"
+        },
+        {
+          "$ref": "#/channels/ticker/messages/subscriptionAck"
+        },
+        {
+          "$ref": "#/channels/ticker/messages/errorResponse"
         }
       ]
     },
@@ -1540,6 +1888,12 @@
       "messages": [
         {
           "$ref": "#/channels/depth/messages/depthData"
+        },
+        {
+          "$ref": "#/channels/depth/messages/subscriptionAck"
+        },
+        {
+          "$ref": "#/channels/depth/messages/errorResponse"
         }
       ]
     },
@@ -1562,6 +1916,12 @@
       "messages": [
         {
           "$ref": "#/channels/trade/messages/tradeData"
+        },
+        {
+          "$ref": "#/channels/trade/messages/subscriptionAck"
+        },
+        {
+          "$ref": "#/channels/trade/messages/errorResponse"
         }
       ]
     },

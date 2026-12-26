@@ -19,9 +19,20 @@ contextual:
 
 ## Supported Markets
 
-Supported markets: US Stocks, HK Stocks, A-Shares, China Futures, Hong Kong Futures, US Futures, Crypto
+| Market | Examples |
+|---|---|
+| US Stocks | AAPL.US, TSLA.US, MSFT.US, SPY.US (ETF) |
+| HK Stocks | 700.HK, 9988.HK, 3690.HK, 2800.HK (ETF) |
+| A-Shares | 600519.SH, 000001.SZ, 920186.BJ, 510300.SH (ETF) |
+| US Options | NVDA270104C00132000 |
+| US Futures | ESH7, CLG7, GCG7, ZNH7 |
+| China Futures | BU2609, IC2606, AP8888 |
+| Hong Kong Futures | HSI8888, MHI8888, HTI8888 |
+| Crypto | BTCUSDT, ETHUSDT, ADAUSDT |
 
 ## Subscribe
+
+After [connecting](./websocket_quickstart), pass one or more [symbols](../data-specification) in `data.symbols`.
 
 ```json
 {
@@ -35,37 +46,23 @@ Supported markets: US Stocks, HK Stocks, A-Shares, China Futures, Hong Kong Futu
 
 > `type` applies to every symbol in the request. Omit it when subscribing to mixed product types. If a symbol is ambiguous, split the request by product type and pass the corresponding value.
 
-### Subscribe to US Futures
-
-Connect to `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`.
-
-> US futures contracts expire. Replace `ESH7` with the symbol of an unexpired contract from the [product catalog](../rest/api_symbols). When you roll to a new contract, subscribe with the new symbol. Use the old symbol to unsubscribe from the previous contract.
-
-```json
-{"cmd":"subscribe","data":{"channel":"trade","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## Unsubscribe
+
+This unsubscribes from `BTCUSDT` and keeps updates for `700.HK`.
 
 ```json
 {
   "cmd": "unsubscribe",
   "data": {
     "channel": "trade",
-    "symbols": ["700.HK"]
+    "symbols": ["BTCUSDT"]
   }
 }
 ```
 
-### Unsubscribe from US Futures
-
-```json
-{"cmd":"unsubscribe","data":{"channel":"trade","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## Server Response
 
-HK stocks, US stocks, and cryptocurrencies use the trade-array structure:
+For Hong Kong stocks, US stocks, options, US futures, and cryptocurrencies, iterate over `data.trades` to read each trade’s `price`, `quantity`, and `timestamp`. This example shows a Hong Kong stock.
 
 ```json
 {
@@ -86,7 +83,7 @@ HK stocks, US stocks, and cryptocurrencies use the trade-array structure:
 }
 ```
 
-A-shares, China futures, and Hong Kong futures push one trade per message, with fields directly under `data`. A-share example:
+For A-shares, China futures, and Hong Kong futures, each message contains one trade. Read `data.price`, `data.quantity`, and `data.timestamp` directly. This example shows an A-share trade.
 
 ```json
 {
@@ -137,39 +134,18 @@ China futures may also include position metadata:
 }
 ```
 
-### US Futures
-
-For US futures, each message carries exactly one trade object in `data.trades`. The trade object omits `side`.
-
-```json
-{
-  "cmd": "trade",
-  "data": {
-    "symbol": "ESH7",
-    "type": "futures",
-    "trades": [
-      {
-        "id": "example-trade-id",
-        "price": "7490.25",
-        "quantity": "3",
-        "timestamp": 1798136099535
-      }
-    ]
-  }
-}
-```
-
 ### Fields
 
 | Field | Type | Description |
 |------|------|-------------|
 | data.symbol | string | Trading symbol |
 | data.type | string | Product type |
-| data.trades | array | Trade records for HK stocks, US stocks, US futures, and cryptocurrencies |
+| data.trades | array | Array of trade records |
 | data.trades[].id | string | Trade ID |
 | data.trades[].price | string | Trade price |
 | data.trades[].quantity | string | Trade quantity |
 | data.trades[].side | string | Optional trade side, with values `buy`, `sell`, or `neutral` when supplied |
+| data.trades[].trade_session | string | Optional. US extended trading session, one of `pre_market`, `post_market`, or `overnight`. |
 | data.trades[].timestamp | int | Trade timestamp in milliseconds |
 | data.id | string | Trade ID; returned for Hong Kong futures |
 | data.price | string | Single-trade price; returned for A-shares, China futures, and Hong Kong futures |

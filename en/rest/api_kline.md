@@ -1,6 +1,6 @@
 ---
 title: Candlestick Data
-description: Query candlestick data (OHLC bars) by interval and time range.
+description: Get open, high, low, close and volume for one symbol by candlestick interval and time range.
 openapi: "openapi.en.yaml GET /v1/market/kline"
 contextual:
   options:
@@ -18,17 +18,13 @@ contextual:
 | Full-Market Plans (A-Shares, HK Stocks, US Stocks) | ✅ |
 | Enterprise | ✅ |
 
-### Can I query historical candlesticks by date on the Free plan?
-
-The Free plan returns recent candlesticks. Omit `start_time` and `end_time` from the request. The Free plan does not support custom date ranges.
+The Free plan covers recent candlesticks only. Omit `start_time` and `end_time`.
 
 ## Notes
 
 - The last candlestick in the result may still be forming; its price and volume may continue to change.
-- Suitable for technical indicator calculations. For stock-data archiving or strategy backtesting, record the query time and adjustment mode; if you store unadjusted candlesticks, use [Adjustment Factors](./api_ex_factors) to generate adjusted prices as needed. Historical adjusted prices may change after corporate actions or data updates.
+- When backtesting stocks, record the query time and adjustment mode. You can also store unadjusted bars and calculate adjusted prices with [adjustment factors](./api_ex_factors).
 - To get the latest candlestick for multiple symbols in one request, use [Latest Candlesticks](./api_kline_latest).
-- A-shares, HK stocks, and US stocks consistently support unadjusted, forward-adjusted, and backward-adjusted prices
-- For US futures, use `type=futures` and `adjust=none`.
 
 ## Supported Markets
 
@@ -40,6 +36,7 @@ The Free plan returns recent candlesticks. Omit `start_time` and `end_time` from
 | US Stocks | AAPL.US, TSLA.US, MSFT.US |
 | HK Stocks | 700.HK, 9988.HK, 3690.HK |
 | A-Shares | 600519.SH, 000001.SZ, 920186.BJ |
+| US Options | NVDA270104C00132000 |
 | US Futures | ESH7, CLG7, GCG7, ZNH7 |
 | China Futures | BU2609, IC2606, AP8888 |
 | Hong Kong Futures | HSI8888, MHI8888, HTI8888 |
@@ -67,21 +64,32 @@ Lowercase `m` in `1m` means minutes, while uppercase `M` in `1M` means months.
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| symbol | Yes | Trading symbol code |
-| interval | Yes | K-line period, options: 1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 1d, 1w, 1M |
-| limit | No | Number of records; defaults to 100. Values above 1000 are capped at 1000, and non-positive values use the default of 100 |
+| symbol | Yes | One symbol, such as `700.HK`. |
+| interval | Yes | Candlestick interval, such as `1m` (one minute) or `1d` (one day). |
+| limit | No | Number of candlesticks to return. Defaults to 100, up to 1,000. |
 | start_time | No | Start timestamp (milliseconds) |
 | end_time | No | End timestamp (milliseconds) |
-| type | No | Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures` |
-| adjust | No | Price adjustment for A-shares, HK stocks, and US stocks: `none` (unadjusted), `forward`, or `backward`. If omitted, prices are unadjusted (`none`). US futures use `adjust=none`. |
+| type | No | Product type. If you receive `AMBIGUOUS_SYMBOL`, choose a type from the response. |
+| adjust | No | Price adjustment. The default is `none` (unadjusted). A-shares, Hong Kong stocks and US stocks also support `forward` and `backward`. |
 
-## US Futures Request Example
+## Request Examples
 
-> US futures contracts expire. Before running this example, choose an unexpired contract from the [product catalog](./api_symbols). Update the symbol when you roll to a new contract.
+### Get recent candlesticks
 
 ```bash
 curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/kline?symbol=ESH7&type=futures&interval=1m&adjust=none&limit=3"
+  "https://api.tickdb.ai/v1/market/kline?symbol=700.HK&interval=1h"
+```
+
+`data.klines` lists bars in ascending time order. Plot `time` against `close` to chart closing prices.
+
+### Query a time range
+
+Pass both `start_time` and `end_time`. This example requests hourly bars for `700.HK` from 13:00 through 14:59 Hong Kong time on March 12, 2026.
+
+```bash
+curl -H "X-API-Key: <YOUR_API_KEY>" \
+  "https://api.tickdb.ai/v1/market/kline?symbol=700.HK&interval=1h&start_time=1773291600000&end_time=1773298799999"
 ```
 
 ## Response Fields
@@ -92,12 +100,12 @@ curl -H "X-API-Key: <YOUR_API_KEY>" \
 | type | Product type |
 | interval | K-line period |
 | adjust | Applied price adjustment mode: `none`, `forward`, or `backward` |
-| klines | K-line data array |
-| └─ time | K-line timestamp (milliseconds) |
+| klines | Candlesticks in chronological order. |
+| └─ time | Start of the candle in Unix milliseconds. |
 | └─ open | Opening price |
 | └─ high | Highest price |
 | └─ low | Lowest price |
 | └─ close | Closing price |
-| └─ volume | Trading volume |
-| └─ quote_volume | Trading amount; normally omitted for futures |
-| └─ open_interest | Open interest, returned when data is available for the applicable futures market. |
+| └─ volume | Trading volume, in contracts for US options. |
+| └─ quote_volume | Traded value, available for selected markets. |
+| └─ open_interest | Open interest for supported futures markets |

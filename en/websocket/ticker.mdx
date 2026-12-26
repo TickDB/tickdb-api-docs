@@ -19,9 +19,23 @@ contextual:
 
 ## Supported Markets
 
-Supported markets: Forex, Metals, Indices, US Stocks, HK Stocks, A-Shares, China Futures, Hong Kong Futures, US Futures, Crypto
+| Market | Examples | `type` |
+|---|---|---|
+| Forex | EURUSD, GBPUSD, USDJPY | forex |
+| Metals | XAUUSD, XAGUSD | forex |
+| Indices | SPX, NDX, DJI | indices |
+| US Stocks | AAPL.US, NVDA.US, TSLA.US | stock |
+| HK Stocks | 700.HK, 9988.HK, 3690.HK | stock |
+| A-Shares | 600519.SH, 000001.SZ, 920186.BJ | stock |
+| US Options | NVDA270104C00132000 | options |
+| US Futures | ESH7, CLG7, GCG7, ZNH7 | futures |
+| China Futures | BU2609, IC2606, AP8888 | futures |
+| Hong Kong Futures | HSI8888, MHI8888, HTI8888 | futures |
+| Crypto | BTCUSDT, ETHUSDT, ADAUSDT | crypto |
 
 ## Subscribe
+
+After [connecting](./websocket_quickstart), pass one or more [symbols](../data-specification) in `data.symbols`.
 
 ```json
 {
@@ -35,17 +49,9 @@ Supported markets: Forex, Metals, Indices, US Stocks, HK Stocks, A-Shares, China
 
 > `type` applies to every symbol in the request. Omit it when subscribing to mixed product types. If a symbol is ambiguous, split the request by product type and pass the corresponding value.
 
-### Subscribe to US Futures
-
-Connect to `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`.
-
-> US futures contracts expire. Replace `ESH7` with the symbol of an unexpired contract from the [product catalog](../rest/api_symbols). When you roll to a new contract, subscribe with the new symbol. Use the old symbol to unsubscribe from the previous contract.
-
-```json
-{"cmd":"subscribe","data":{"channel":"ticker","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## Unsubscribe
+
+This unsubscribes from `AAPL.US` and keeps updates for `BTCUSDT`.
 
 ```json
 {
@@ -57,15 +63,9 @@ Connect to `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`.
 }
 ```
 
-### Unsubscribe from US Futures
-
-```json
-{"cmd":"unsubscribe","data":{"channel":"ticker","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## Server Response
 
-The ticker message returns different fields based on market type.
+Each `ticker` message covers one symbol. Read `data.symbol` to identify the instrument and `data.last_price` for its latest price. The examples below show how fields vary by market.
 
 ### Index
 
@@ -173,6 +173,25 @@ A-Shares:
 }
 ```
 
+### Futures
+
+```json
+{
+  "cmd": "ticker",
+  "data": {
+    "symbol": "BU2609",
+    "type": "futures",
+    "last_price": "4309",
+    "bid_price": "4308",
+    "ask_price": "4310",
+    "volume_24h": "37263",
+    "high_24h": "4336",
+    "low_24h": "4278",
+    "timestamp": 1784012398000
+  }
+}
+```
+
 ### Crypto
 
 ```json
@@ -192,65 +211,28 @@ A-Shares:
 }
 ```
 
-### China Futures
-
-```json
-{
-  "cmd": "ticker",
-  "data": {
-    "symbol": "BU2609",
-    "type": "futures",
-    "last_price": "4309",
-    "bid_price": "4308",
-    "ask_price": "4310",
-    "volume_24h": "37263",
-    "high_24h": "4336",
-    "low_24h": "4278",
-    "timestamp": 1784012398000
-  }
-}
-```
-
-### US Futures
-
-For US futures, `timestamp` is the time of the most recent trade in Unix milliseconds. An update may carry the same timestamp when the best bid or best ask price changes.
-
-```json
-{
-  "cmd": "ticker",
-  "data": {
-    "symbol": "ESH7",
-    "type": "futures",
-    "last_price": "7490.25",
-    "bid_price": "7490",
-    "ask_price": "7490.75",
-    "timestamp": 1798136099535
-  }
-}
-```
-
 ### Fields
 
-The `24h` suffix does not mean a rolling 24-hour window in every market. Crypto usually uses a rolling 24-hour window; stocks and futures usually use the current trading day or session. Except for `symbol`, `last_price`, and `timestamp`, fields depend on the product and data availability.
+Fields ending in `24h` usually cover the last 24 hours for crypto and the current trading day or session for stocks, futures and options. Each update includes `symbol`, `last_price` and `timestamp`. Other fields vary by product and trading session.
 
 | Field | Type | Description | Markets |
 |------|------|-------------|---------|
 | symbol | string | Trading symbol | All |
-| name | string | Product name, when available | Some products |
+| name | string | Product name | Some products |
 | type | string | Product type | All |
-| category | string | Product category, when available | A-share market products |
+| category | string | Product category | A-share market products |
 | last_price | string | Latest price | All |
-| timestamp | int | Unix timestamp in milliseconds | All |
-| open | string | Opening price, when statistics are available | Stocks, futures, crypto, and others |
-| prev_close | string | Previous close or reference price for the statistics window, when available | Stocks, futures, crypto, and others |
-| ask_price | string | Best ask, when quotes are available | Forex, metals, futures, and others |
-| bid_price | string | Best bid, when quotes are available | Forex, metals, futures, and others |
-| spread | string | Bid-ask spread, when available | Forex, metals |
-| volume_24h | string | Trading volume; see the statistics window above | Stocks, futures, crypto |
-| quote_volume_24h | string | Turnover over the same window as `volume_24h`, when available | Stocks, crypto, and others |
-| high_24h | string | High price over the same window as `volume_24h` | Stocks, futures, crypto |
-| low_24h | string | Low price over the same window as `volume_24h` | Stocks, futures, crypto |
-| price_change_24h | string | Price change over the same window as `volume_24h`, when available | Stocks, futures, crypto |
-| price_change_percent_24h | string | Price change percentage, when available | Stocks, futures, crypto |
-| trade_session | string | Extended session: `pre_market`, `post_market`, or `overnight` | US stocks in extended hours |
-| quote_volume | string | Turnover in the current extended session, when available | US stocks in extended hours |
+| timestamp | int | Unix time in milliseconds. Bid and ask prices may change without a new trade. | All |
+| open | string | Opening price | Stocks, futures, options, crypto, and others |
+| prev_close | string | Previous close or reference price for the statistics window | Stocks, futures, options, crypto, and others |
+| ask_price | string | Best ask | Forex, metals, futures, options, and others |
+| bid_price | string | Best bid | Forex, metals, futures, options, and others |
+| spread | string | Bid-ask spread | Forex, metals |
+| volume_24h | string | Trading volume for the period described above | Stocks, futures, options, crypto |
+| quote_volume_24h | string | Turnover over the same window as `volume_24h` | Stocks, crypto, and others |
+| high_24h | string | High price over the same window as `volume_24h` | Stocks, futures, options, crypto |
+| low_24h | string | Low price over the same window as `volume_24h` | Stocks, futures, options, crypto |
+| price_change_24h | string | Price change over the same window as `volume_24h` | Stocks, futures, options, crypto |
+| price_change_percent_24h | string | Price change percentage | Stocks, futures, options, crypto |
+| trade_session | string | Extended session (`pre_market`, `post_market`, or `overnight`) | US stocks in extended hours |
+| quote_volume | string | Turnover in the current extended session | US stocks in extended hours |

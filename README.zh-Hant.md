@@ -1,6 +1,6 @@
 # TickDB API 文檔
 
-TickDB API 文件倉庫，涵蓋即時與歷史行情、A 股／港股／美股全量行情、財務與基本面、財經日曆及市場資訊。支援 **REST API 與 WebSocket**，涵蓋外匯、貴金屬、指數、美股、港股、A 股、期貨和加密貨幣。
+TickDB API 文件倉庫，涵蓋即時與歷史行情、A 股／港股／美股全量行情、財務與基本面、財經日曆及市場資訊。支援 **REST API 與 WebSocket**，涵蓋外匯、貴金屬、指數、美股、港股、A 股、期權、期貨和加密貨幣。
 
 🌐 **官網**：https://tickdb.ai  
 📘 **線上文件**：https://docs.tickdb.ai  
@@ -45,7 +45,7 @@ npm run dev
 ```
 ├── docs.json              # Mintlify 配置檔
 ├── openapi.base.yaml      # REST 介面契約來源檔
-├── openapi.yaml           # 簡體中文 REST 規範（OpenAPI 3.0）
+├── openapi.yaml           # 簡體中文 REST 規範（OpenAPI 3.1）
 ├── openapi.zh-Hant.yaml   # 繁體中文 REST 規範
 ├── openapi.en.yaml        # 英文 REST 規範
 ├── asyncapi.base.json     # WebSocket 協定契約來源檔
@@ -93,7 +93,7 @@ Mintlify 的主要配置檔，包含：
 
 `openapi.base.yaml` 和 `asyncapi.base.json` 分別是 REST 與 WebSocket 的介面契約來源檔。三種語言的規範檔案由腳本產生；頁面透過對應語言的規範提供 Try It 或 WebSocket Playground。
 
-REST 文件包括通用行情、股票市場、全量行情、財務與基本面、財經日曆、市場資訊及 API Key 查詢。WebSocket 文件包括 `ticker`、`depth`、`trade`、`ping` 和 A 股、港股、美股全量行情訂閱。
+REST 文件包括通用行情接口、期權接口、股票市場接口、全量行情、財務與基本面、財經日曆、市場資訊及 API Key 查詢。WebSocket 文件包括 `ticker`、`depth`、`trade`、`ping` 和 A 股、港股、美股全量行情訂閱。
 
 `docs.json` 管理三語導覽；介面的說明、範例及支援市場以對應語言的頁面為準。
 
@@ -102,7 +102,8 @@ REST 文件包括通用行情、股票市場、全量行情、財務與基本面
 - ✅ **多語言支援**：繁體中文、簡體中文、英文
 - ✅ **互動式 REST API**：支援 API Key 輸入的 Try-It 測試
 - ✅ **WebSocket Playground**：由 AsyncAPI 規範自動產生
-- ✅ **多市場範例**：外匯、貴金屬、指數、美股、港股、A 股、期貨、加密貨幣
+- ✅ **多市場範例**：外匯、貴金屬、指數、美股、港股、A 股、期權、期貨、加密貨幣
+- ✅ **期權**支援查詢[期權合約目錄](zh-Hant/rest/api_options_contracts.md)、[期權快照](zh-Hant/rest/api_options_snapshot.md)和[整鏈快照](zh-Hant/rest/api_options_chain.md)，以及[依合約訂閱行情](zh-Hant/websocket/websocket_quickstart.md#美股期權訂閱)
 - ✅ **美國期貨**涵蓋 CME、CBOT、NYMEX 和 COMEX，提供[合約查詢](zh-Hant/rest/api_symbols.md)及依合約訂閱的 [WebSocket 行情](zh-Hant/websocket/websocket_quickstart.md)
 - ✅ **[期貨歷史逐筆](zh-Hant/rest/api_trades.md)** 支援按日期或時間範圍查詢中國期貨和美國期貨
 - ✅ **全量行情**：單次 REST 請求取得指定股票市場的行情快照；一次 WebSocket 訂閱持續接收該市場全部標的的即時更新

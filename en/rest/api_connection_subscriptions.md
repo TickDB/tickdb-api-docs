@@ -1,5 +1,5 @@
 ---
-title: WebSocket Subscriptions
+title: List Subscriptions
 description: See the symbols, markets, channels, and subscription status on each open WebSocket connection for the current API key.
 openapi: "openapi.en.yaml GET /v1/connections/subscriptions"
 contextual:

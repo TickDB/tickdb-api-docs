@@ -1,5 +1,5 @@
 ---
-title: Full A-Share Market Tickers
+title: A-Share Tickers
 description: Retrieve the current full-market ticker snapshot for A-shares.
 openapi: "openapi.en.yaml GET /v1/market/ticker/cn-stock"
 contextual:

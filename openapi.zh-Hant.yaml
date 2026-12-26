@@ -3,7 +3,7 @@ jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: TickDB API
   description: TickDB 統一即時行情數據 API，提供 REST 和 WebSocket 接入。
-  version: 1.0.3
+  version: 1.0.4
   contact:
     email: support@tickdb.ai
 servers:
@@ -18,6 +18,65 @@ components:
       in: header
       name: X-API-Key
   parameters:
+    OptionUnderlying:
+      name: symbol
+      in: query
+      required: true
+      description: 傳入一個標的代碼，例如 `NVDA`，最長 64 個字元。
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+        pattern: ^[^/,:]+$
+        example: NVDA
+    OptionContractType:
+      name: contract_type
+      in: query
+      description: "`call` 為買權，`put` 為賣權。省略時查詢兩種方向。"
+      schema:
+        type: string
+        enum:
+          - call
+          - put
+    OptionExpiration:
+      name: expiration_date
+      in: query
+      description: 指定到期日（`YYYY-MM-DD`）。不可與到期日範圍併用。
+      schema:
+        type: string
+        format: date
+    OptionExpirationFrom:
+      name: expiration_date_from
+      in: query
+      description: 最早到期日，含當日（`YYYY-MM-DD`）。
+      schema:
+        type: string
+        format: date
+    OptionExpirationTo:
+      name: expiration_date_to
+      in: query
+      description: 最晚到期日，含當日（`YYYY-MM-DD`）。
+      schema:
+        type: string
+        format: date
+    OptionStrike:
+      name: strike_price
+      in: query
+      description: 指定非負履約價，支援小數。不可與履約價範圍併用。
+      schema:
+        type: string
+    OptionStrikeMin:
+      name: strike_price_min
+      in: query
+      description: 最低履約價，非負，含此值。
+      schema:
+        type: string
+    OptionStrikeMax:
+      name: strike_price_max
+      in: query
+      description: 最高履約價，非負，含此值。
+      schema:
+        type: string
     SymbolQuery:
       name: symbol
       in: query
@@ -62,7 +121,7 @@ components:
         type: string
         format: date
         examples:
-          - 2024-01-01
+          - "2024-01-01"
       description: 開始日期，格式 `YYYY-MM-DD`
     ToQuery:
       name: to
@@ -72,7 +131,7 @@ components:
         type: string
         format: date
         examples:
-          - 2026-12-31
+          - "2026-12-31"
       description: 結束日期，格式 `YYYY-MM-DD`
     DividendTypeQuery:
       name: dividend_type
@@ -180,8 +239,8 @@ components:
         type: integer
         minimum: 1
         maximum: 500
-        default: 200
-      description: 單頁數量，默認 200，范圍 `1–500`
+        default: 100
+      description: 每頁筆數，預設 100，範圍 `1–500`
     NewsLimitQuery:
       name: limit
       in: query
@@ -363,7 +422,7 @@ components:
       description: 每頁數量，`1–500`，預設 `100`
   responses:
     APIKeyStatusResponse:
-      description: APIKey管理回應。
+      description: 金鑰管理回應。
       content:
         application/json:
           schema:
@@ -506,6 +565,119 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CalendarEnvelope"
+    OptionBadRequest:
+      description: 請求參數有誤，請檢查代碼和查詢條件。
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - code
+              - message
+              - error
+            properties:
+              code:
+                type: string
+                const: "2001"
+              message:
+                type: string
+              error:
+                type: string
+                const: "2001"
+          example:
+            code: "2001"
+            message: invalid query encoding
+            error: "2001"
+    OptionUnauthorized:
+      description: API Key 缺失或無效。
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    OptionForbidden:
+      description: 無存取權限，請確認目前方案的涵蓋範圍。
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    OptionNotFound:
+      description: 找不到合約或暫無可用快照。
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - code
+              - message
+              - error
+            properties:
+              code:
+                type: string
+                const: "2002"
+              message:
+                type: string
+              error:
+                type: string
+                const: "2002"
+          example:
+            code: "2002"
+            message: No snapshot data available for requested contract
+            error: "2002"
+    OptionRateLimited:
+      description: 請求受限。請依 `Retry-After` 和 `data.retry_after` 指定的秒數等待後重試。
+      headers:
+        Retry-After:
+          description: 重試前須等待的秒數。
+          schema:
+            type: integer
+            minimum: 1
+          example: 3
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - code
+              - message
+              - data
+            properties:
+              code:
+                type: integer
+                const: 3001
+              message:
+                type: string
+              data:
+                type: object
+                required:
+                  - retry_after
+                properties:
+                  retry_after:
+                    type: integer
+                    minimum: 1
+                    description: 重試前須等待的秒數。
+          example:
+            code: 3001
+            message: Please retry later
+            data:
+              retry_after: 3
+    OptionUnavailable:
+      description: 期權資料暫時無法取得。
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - code
+              - message
+            properties:
+              code:
+                type: integer
+                const: 5004
+              message:
+                type: string
+          example:
+            code: 5004
+            message: Options data temporarily unavailable
     ErrorResponse:
       description: 錯誤回應。常見 HTTP 狀態包括 400（參數錯誤）、401（驗證失敗）、403（權限或配額限制）、404（無符合條件的數據）、429（請求頻率限制）及 503（服務暫不可用）。
       content:
@@ -567,6 +739,352 @@ components:
           type: integer
           const: 0
           description: 業務狀態碼，成功為 `0`。
+    OptionContractsData:
+      type: object
+      required:
+        - products
+        - pagination
+      properties:
+        products:
+          type: array
+          description: 本頁的合約清單，依到期日、履約價、期權方向及合約代碼依序遞增排列。
+          items:
+            type: object
+            required:
+              - symbol
+              - market
+              - type
+              - underlying_symbol
+              - contract_type
+              - expiration_date
+              - strike_price
+              - shares_per_contract
+            properties:
+              symbol:
+                type: string
+                description: 完整合約代碼，如 `NVDA270104C00132000`。
+              name:
+                type: string
+                description: 合約名稱。
+              market:
+                type: string
+                const: US
+                description: 市場代碼為 `US`。
+              type:
+                type: string
+                const: options
+                description: 產品類型為 `options`。
+              underlying_symbol:
+                type: string
+                description: 實際標的代碼，如 `NVDA`。合約代碼的根符號可能與標的代碼不同。
+              contract_type:
+                type: string
+                enum:
+                  - call
+                  - put
+                description: 期權方向，`call` 為買權，`put` 為賣權。
+              exercise_style:
+                type: string
+                enum:
+                  - american
+                  - european
+                description: 履約方式，`american` 為美式，`european` 為歐式。
+              expiration_date:
+                type: string
+                format: date
+                description: 合約到期日，格式為 `YYYY-MM-DD`。
+              strike_price:
+                type: number
+                description: 合約履約價，範例中為 132。
+              shares_per_contract:
+                type: number
+                description: 每張合約對應的股數。本例為 100。指數期權的結算乘數須另查合約規則。
+        pagination:
+          type: object
+          description: 翻頁時保持篩選條件不變，將 `offset` 設為 `pagination.offset + pagination.count`。達到 `pagination.total` 或本頁為空時停止。
+          required:
+            - limit
+            - offset
+            - total
+            - count
+          properties:
+            limit:
+              type: integer
+              description: 每頁最多回傳的合約數。
+            offset:
+              type: integer
+              description: 請求指定的偏移量。
+            total:
+              type: integer
+              description: 符合篩選條件的合約總數。
+            count:
+              type: integer
+              description: 本頁實際回傳的合約數。
+    OptionSnapshot:
+      type: object
+      properties:
+        details:
+          type:
+            - object
+            - "null"
+          description: 合約條款物件。
+          required:
+            - symbol
+            - underlying_symbol
+          properties:
+            symbol:
+              type: string
+              description: 完整合約代碼。
+            underlying_symbol:
+              type: string
+              description: 實際標的代碼，如 `NVDA`。合約根符號可能與標的不同，例如根符號為 `SPXW` 時，標的為 `SPX`。
+            contract_type:
+              type:
+                - string
+                - "null"
+              description: 期權方向，`call` 為買權，`put` 為賣權。
+            exercise_style:
+              type:
+                - string
+                - "null"
+              description: 履約方式，`american` 為美式，`european` 為歐式。
+            expiration_date:
+              type:
+                - string
+                - "null"
+              format: date
+              description: 合約到期日，格式為 `YYYY-MM-DD`。
+            shares_per_contract:
+              type:
+                - number
+                - "null"
+              description: 每張合約對應的股數。指數期權的結算乘數須另查合約規則。
+            strike_price:
+              type:
+                - number
+                - "null"
+              description: 合約履約價。
+        day:
+          type:
+            - object
+            - "null"
+          description: 合約當日行情統計。
+          properties:
+            open:
+              type:
+                - number
+                - "null"
+              description: 當日開盤價。
+            high:
+              type:
+                - number
+                - "null"
+              description: 當日最高價。
+            low:
+              type:
+                - number
+                - "null"
+              description: 當日最低價。
+            close:
+              type:
+                - number
+                - "null"
+              description: 截至統計時點的收盤價，盤中可能與最近成交價不同。
+            prev_close:
+              type:
+                - number
+                - "null"
+              description: 上一交易日收盤價。
+            price_change:
+              type:
+                - number
+                - "null"
+              description: 相對前收盤價的價格變動。
+            price_change_percent:
+              type:
+                - number
+                - "null"
+              description: 相對前收盤價的漲跌幅。`-17` 表示下跌 17%，無須再乘以 100。
+            volume:
+              type:
+                - number
+                - "null"
+              description: 當日累計成交張數。
+        last_quote:
+          type:
+            - object
+            - "null"
+          description: 該合約最近一次最佳買賣報價。
+          properties:
+            bid_price:
+              type:
+                - number
+                - "null"
+              description: 最佳買價。
+            bid_quantity:
+              type:
+                - number
+                - "null"
+              description: 最佳買價對應的合約張數。
+            bid_exchange:
+              type:
+                - integer
+                - "null"
+              description: 最佳買價所在交易所的數字代碼。
+            ask_price:
+              type:
+                - number
+                - "null"
+              description: 最佳賣價。
+            ask_quantity:
+              type:
+                - number
+                - "null"
+              description: 最佳賣價對應的合約張數。
+            ask_exchange:
+              type:
+                - integer
+                - "null"
+              description: 最佳賣價所在交易所的數字代碼。
+            midpoint:
+              type:
+                - number
+                - "null"
+              description: 最佳買價與最佳賣價的平均值。
+            timestamp:
+              type: integer
+              format: int64
+              description: 報價更新時間，Unix 毫秒整數。
+            timestamp_ns:
+              type: string
+              pattern: ^[0-9]+$
+              description: 報價更新時間，Unix 奈秒字串。
+        last_trade:
+          type:
+            - object
+            - "null"
+          description: 該合約最近一筆成交。
+          properties:
+            price:
+              type:
+                - number
+                - "null"
+              description: 成交價。
+            quantity:
+              type:
+                - number
+                - "null"
+              description: 此筆成交張數。
+            exchange:
+              type:
+                - integer
+                - "null"
+              description: 成交所在交易所的數字代碼。
+            conditions:
+              type:
+                - array
+                - "null"
+              items:
+                type: integer
+              description: 成交條件代碼陣列，元素為整數。
+            timestamp:
+              type: integer
+              format: int64
+              description: 行情彙整系統（SIP）收到成交的時間，Unix 毫秒整數。
+            timestamp_ns:
+              type: string
+              pattern: ^[0-9]+$
+              description: 行情彙整系統（SIP）收到成交的時間，Unix 奈秒字串。
+        greeks:
+          type:
+            - object
+            - "null"
+          description: 期權理論價格對各因素的敏感度估計。
+          properties:
+            delta:
+              type:
+                - number
+                - "null"
+              description: 標的價格每上漲一個單位，期權理論價格的近似變化量。
+            gamma:
+              type:
+                - number
+                - "null"
+              description: 標的價格每上漲一個單位，Delta 的近似變化量。
+            theta:
+              type:
+                - number
+                - "null"
+              description: 時間推移對期權理論價格的影響，反映時間價值衰減。
+            vega:
+              type:
+                - number
+                - "null"
+              description: 期權理論價格對隱含波動率變化的敏感度。
+        implied_volatility:
+          type:
+            - number
+            - "null"
+          description: 隱含波動率，以小數表示。例如 `0.245` 對應 24.5%。
+        open_interest:
+          type:
+            - number
+            - "null"
+          description: 未平倉合約張數，與當日成交量分別統計。
+        break_even_price:
+          type:
+            - number
+            - "null"
+          description: 期權到期時標的的損益兩平價。
+        fair_market_value:
+          type:
+            - number
+            - "null"
+          description: 期權的估計公允價值。
+        fair_market_value_timestamp:
+          type: integer
+          format: int64
+          description: 公允價值更新時間，Unix 毫秒整數。
+        fair_market_value_timestamp_ns:
+          type: string
+          pattern: ^[0-9]+$
+          description: 公允價值更新時間，Unix 奈秒字串。
+    OptionChainData:
+      type: object
+      required:
+        - results
+        - next_cursor
+      properties:
+        results:
+          type: array
+          description: "`data` 下的快照陣列。各項的 `details.symbol` 是完整合約代碼，`details.underlying_symbol` 是實際標的代碼。"
+          items:
+            allOf:
+              - $ref: "#/components/schemas/OptionSnapshot"
+              - type: object
+                properties:
+                  day:
+                    type:
+                      - object
+                      - "null"
+                    description: 合約當日行情統計。
+                    properties:
+                      vwap:
+                        type:
+                          - number
+                          - "null"
+                        description: 選擇性欄位。當日成交量加權平均價。
+                      timestamp:
+                        type: integer
+                        format: int64
+                        description: 選擇性欄位。當日統計更新時間，Unix 毫秒整數。
+                      timestamp_ns:
+                        type: string
+                        pattern: ^[0-9]+$
+                        description: 選擇性欄位。當日統計更新時間，Unix 奈秒字串。
+        next_cursor:
+          type: string
+          description: 下一頁游標，空字串表示已到末頁。
     LiveSubscriptions:
       type: object
       required:
@@ -2563,13 +3081,39 @@ components:
             - "null"
           description: 原始值；可能為 `null`。
       additionalProperties: false
+    FullMarketSessionQuote:
+      type: object
+      additionalProperties: false
+      properties:
+        last_done:
+          type: string
+          description: 該時段最新成交價。
+        timestamp:
+          type: integer
+          format: int64
+          description: 該時段行情時間戳，Unix 毫秒。
+        volume:
+          type: integer
+          format: int64
+          description: 該時段成交量。
+        quote_volume:
+          type: string
+          description: 該時段成交額。
+        high:
+          type: string
+          description: 該時段最高價。
+        low:
+          type: string
+          description: 該時段最低價。
+        prev_close:
+          type: string
+          description: 該時段參考昨收價。
     FullMarketTicker:
       type: object
       required:
         - symbol
         - last_price
         - timestamp
-      additionalProperties: false
       properties:
         symbol:
           type: string
@@ -2583,16 +3127,6 @@ components:
             - stock
             - indices
           description: 產品類型：`stock` 股票類產品、`indices` 指數。
-        category:
-          type: string
-          enum:
-            - sh_stock
-            - sz_stock
-            - bj_stock
-            - etf
-            - cn_index
-            - cn_bond
-          description: A 股產品細分類別；僅 A 股全量行情返回。
         last_price:
           type: string
           description: 最新成交價。
@@ -2642,6 +3176,45 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FullMarketTicker"
+    CNFullMarketTickerResponse:
+      allOf:
+        - $ref: "#/components/schemas/FullMarketTickerResponse"
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  category:
+                    type: string
+                    enum:
+                      - sh_stock
+                      - sz_stock
+                      - bj_stock
+                      - etf
+                      - cn_index
+                      - cn_bond
+                    description: 產品細分類別，取值說明見下表。
+    USFullMarketTickerResponse:
+      allOf:
+        - $ref: "#/components/schemas/FullMarketTickerResponse"
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  pre_market_quote:
+                    $ref: "#/components/schemas/FullMarketSessionQuote"
+                    description: 盤前行情。
+                  post_market_quote:
+                    $ref: "#/components/schemas/FullMarketSessionQuote"
+                    description: 盤後行情。
+                  overnight_quote:
+                    $ref: "#/components/schemas/FullMarketSessionQuote"
+                    description: 夜盤行情。
 x-user-api-scope:
   primary_user_api_count: 25
   authentication: X-API-Key
@@ -2674,8 +3247,8 @@ paths:
     get:
       tags:
         - account
-      summary: APIKey管理
-      description: 無需登入官網，即可查詢 API Key 的到期情況，方便定時檢查和設定提醒。
+      summary: 金鑰管理
+      description: 查詢帳戶下各 API Key 的套餐、狀態和有效期。
       operationId: getAPIKeyStatus
       responses:
         "200":
@@ -2686,8 +3259,8 @@ paths:
     get:
       tags:
         - account
-      summary: WebSocket 訂閱查詢
-      description: 查看目前 API Key 各個線上連線訂閱的標的、市場、頻道和訂閱狀態。
+      summary: 訂閱查詢
+      description: 查看目前 API Key 下各個線上 WebSocket 連線訂閱的標的、市場、頻道和訂閱狀態。
       operationId: getLiveSubscriptions
       responses:
         "200":
@@ -2752,15 +3325,400 @@ paths:
           source: |-
             curl --url 'https://api.tickdb.ai/v1/connections/subscriptions' \
               --header 'X-API-Key: <YOUR_API_KEY>'
-  /v1/market/ticker:
+  /v1/market/options/contracts:
     get:
-      summary: 行情快照
-      description: 獲取一個或多個交易品種的實時市場行情數據。
+      tags:
+        - options
+      summary: 期權合約目錄
+      description: 依標的、到期日、履約價與期權方向篩選合約，取得完整合約代碼。
+      operationId: getOptionContracts
+      parameters:
+        - $ref: "#/components/parameters/OptionUnderlying"
+        - $ref: "#/components/parameters/OptionContractType"
+        - $ref: "#/components/parameters/OptionExpiration"
+        - $ref: "#/components/parameters/OptionExpirationFrom"
+        - $ref: "#/components/parameters/OptionExpirationTo"
+        - $ref: "#/components/parameters/OptionStrike"
+        - $ref: "#/components/parameters/OptionStrikeMin"
+        - $ref: "#/components/parameters/OptionStrikeMax"
+        - name: expired
+          in: query
+          description: 預設 `false`，查詢未到期合約。傳入 `true` 查詢已到期合約。
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          description: 每頁 1–1000 筆，預設 100。
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+        - name: offset
+          in: query
+          description: 略過的合約數，範圍 0–20000，預設 0。超過上限時，可依到期日或履約價拆分查詢。
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 20000
+            default: 0
+      responses:
+        "200":
+          description: 請求成功。
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      message:
+                        type: string
+                      data:
+                        $ref: "#/components/schemas/OptionContractsData"
+              examples:
+                contracts:
+                  summary: 期權合約目錄
+                  description: 2027 年 1 月 4 日到期、履約價為 132 美元的 NVDA 買權。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: NVDA270104C00132000
+                          name: NVDA270104C00132000
+                          market: US
+                          type: options
+                          underlying_symbol: NVDA
+                          contract_type: call
+                          exercise_style: american
+                          expiration_date: "2027-01-04"
+                          shares_per_contract: 100
+                          strike_price: 132
+                      pagination:
+                        limit: 100
+                        offset: 0
+                        total: 1
+                        count: 1
+        "400":
+          $ref: "#/components/responses/OptionBadRequest"
+        "401":
+          $ref: "#/components/responses/OptionUnauthorized"
+        "403":
+          $ref: "#/components/responses/OptionForbidden"
+        "404":
+          $ref: "#/components/responses/OptionNotFound"
+        "429":
+          $ref: "#/components/responses/OptionRateLimited"
+        "503":
+          $ref: "#/components/responses/OptionUnavailable"
+      x-codeSamples:
+        - lang: bash
+          label: NVDA · 2027-01-04 · 132 C
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/options/contracts?symbol=NVDA&expiration_date=2027-01-04&strike_price=132&contract_type=call' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+  /v1/market/options/snapshot:
+    get:
+      tags:
+        - options
+      summary: 期權快照
+      description: 依完整合約代碼查詢報價、成交、Greeks 與隱含波動率。
+      operationId: getOptionSnapshot
       parameters:
         - name: symbols
           in: query
           required: true
-          description: 交易產品代碼，多個用逗號分隔，最多50個
+          style: form
+          explode: false
+          description: 1–50 個完整合約代碼，以半形逗號分隔。重複項目計入上限。
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 50
+            items:
+              type: string
+              pattern: ^\s*[A-Za-z0-9.]{1,16}[0-9]{6}[CPcp][0-9]{8}\s*$
+            example:
+              - NVDA270104C00132000
+              - SPY270219P00680000
+      responses:
+        "200":
+          description: 請求成功。
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    const: 0
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    description: 合約快照陣列，依 `details.symbol` 比對合約。
+                    minItems: 1
+                    maxItems: 50
+                    items:
+                      $ref: "#/components/schemas/OptionSnapshot"
+                  unavailable_symbols:
+                    type: array
+                    description: 未回傳快照的合約代碼陣列（可選）。
+                    minItems: 1
+                    maxItems: 49
+                    uniqueItems: true
+                    items:
+                      type: string
+              examples:
+                snapshots:
+                  summary: 期權快照
+                  description: NVDA 買權與 SPY 賣權的行情快照。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      - details:
+                          symbol: NVDA270104C00132000
+                          underlying_symbol: NVDA
+                          contract_type: call
+                          exercise_style: american
+                          expiration_date: "2027-01-04"
+                          shares_per_contract: 100
+                          strike_price: 132
+                        day:
+                          open: 11.52
+                          high: 11.9
+                          low: 10.95
+                          close: 10.95
+                          prev_close: 10.95
+                          price_change: 0
+                          price_change_percent: 0
+                          volume: 49
+                        last_quote:
+                          bid_price: 9.9
+                          bid_quantity: 67
+                          bid_exchange: 308
+                          ask_price: 10.8
+                          ask_quantity: 29
+                          ask_exchange: 300
+                          midpoint: 10.35
+                          timestamp: 1798135199507
+                          timestamp_ns: "1798135199507942672"
+                        last_trade:
+                          price: 10.95
+                          quantity: 10
+                          exchange: 308
+                          conditions:
+                            - 232
+                          timestamp: 1798133634077
+                          timestamp_ns: "1798133634077401411"
+                        greeks:
+                          delta: 0.80020668
+                          gamma: 0.024358156
+                          theta: -0.18853334
+                          vega: 0.057017892
+                        implied_volatility: 0.51912749
+                        open_interest: 44
+                        break_even_price: 142.35
+                      - details:
+                          symbol: SPY270219P00680000
+                          underlying_symbol: SPY
+                          contract_type: put
+                          exercise_style: american
+                          expiration_date: "2027-02-19"
+                          shares_per_contract: 100
+                          strike_price: 680
+                        day:
+                          open: 4
+                          high: 4.07
+                          low: 3.6
+                          close: 3.62
+                          prev_close: 3.62
+                          price_change: 0
+                          price_change_percent: 0
+                          volume: 1865
+                        last_quote:
+                          bid_price: 3.65
+                          bid_quantity: 241
+                          bid_exchange: 308
+                          ask_price: 3.72
+                          ask_quantity: 253
+                          ask_exchange: 308
+                          midpoint: 3.685
+                          timestamp: 1798136098401
+                          timestamp_ns: "1798136098401285608"
+                        last_trade:
+                          price: 3.62
+                          quantity: 8
+                          exchange: 308
+                          conditions:
+                            - 236
+                          timestamp: 1798135366663
+                          timestamp_ns: "1798135366663842885"
+                        greeks:
+                          delta: -0.12187261
+                          gamma: 0.0035001502
+                          theta: -0.1026034
+                          vega: 0.68631222
+                        implied_volatility: 0.20468422
+                        open_interest: 28229
+                        break_even_price: 676.315
+        "400":
+          $ref: "#/components/responses/OptionBadRequest"
+        "401":
+          $ref: "#/components/responses/OptionUnauthorized"
+        "403":
+          $ref: "#/components/responses/OptionForbidden"
+        "404":
+          $ref: "#/components/responses/OptionNotFound"
+        "429":
+          $ref: "#/components/responses/OptionRateLimited"
+        "503":
+          $ref: "#/components/responses/OptionUnavailable"
+      x-codeSamples:
+        - lang: bash
+          label: NVDA · SPY
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/options/snapshot?symbols=NVDA270104C00132000,SPY270219P00680000' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+  /v1/market/options/snapshot/chain:
+    get:
+      tags:
+        - options
+      summary: 整鏈快照
+      description: 查詢同一標的下所有可用期權合約的行情快照，可依到期日、履約價與期權方向篩選。
+      operationId: getOptionChainSnapshot
+      parameters:
+        - $ref: "#/components/parameters/OptionUnderlying"
+        - $ref: "#/components/parameters/OptionContractType"
+        - $ref: "#/components/parameters/OptionExpiration"
+        - $ref: "#/components/parameters/OptionExpirationFrom"
+        - $ref: "#/components/parameters/OptionExpirationTo"
+        - $ref: "#/components/parameters/OptionStrike"
+        - $ref: "#/components/parameters/OptionStrikeMin"
+        - $ref: "#/components/parameters/OptionStrikeMax"
+        - name: limit
+          in: query
+          description: 每頁 1–250 筆，預設 100。翻頁時保持不變。
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 250
+            default: 100
+        - name: cursor
+          in: query
+          description: 首頁省略。下一頁原樣傳入上次回傳的非空 `data.next_cursor`。
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 請求成功。
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      message:
+                        type: string
+                      data:
+                        $ref: "#/components/schemas/OptionChainData"
+              examples:
+                chain:
+                  summary: 依到期日與履約價篩選
+                  description: 2027 年 1 月 4 日到期、履約價為 132 美元的 NVDA 買權。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      results:
+                        - details:
+                            symbol: NVDA270104C00132000
+                            underlying_symbol: NVDA
+                            contract_type: call
+                            exercise_style: american
+                            expiration_date: "2027-01-04"
+                            shares_per_contract: 100
+                            strike_price: 132
+                          day:
+                            open: 11.52
+                            high: 11.9
+                            low: 10.95
+                            close: 10.95
+                            prev_close: 10.95
+                            price_change: 0
+                            price_change_percent: 0
+                            volume: 49
+                            vwap: 11.2098
+                            timestamp: 1798133642048
+                            timestamp_ns: "1798133642048000000"
+                          last_quote:
+                            bid_price: 9.9
+                            bid_quantity: 67
+                            bid_exchange: 308
+                            ask_price: 10.8
+                            ask_quantity: 29
+                            ask_exchange: 300
+                            midpoint: 10.35
+                            timestamp: 1798135199507
+                            timestamp_ns: "1798135199507942672"
+                          last_trade:
+                            price: 10.95
+                            quantity: 10
+                            exchange: 308
+                            conditions:
+                              - 232
+                            timestamp: 1798133634077
+                            timestamp_ns: "1798133634077401411"
+                          greeks:
+                            delta: 0.80019463
+                            gamma: 0.024358124
+                            theta: -0.1887867
+                            vega: 0.056980417
+                          implied_volatility: 0.51949641
+                          open_interest: 44
+                          break_even_price: 142.35
+                      next_cursor: ""
+        "400":
+          $ref: "#/components/responses/OptionBadRequest"
+        "401":
+          $ref: "#/components/responses/OptionUnauthorized"
+        "403":
+          $ref: "#/components/responses/OptionForbidden"
+        "404":
+          $ref: "#/components/responses/OptionNotFound"
+        "429":
+          $ref: "#/components/responses/OptionRateLimited"
+        "503":
+          $ref: "#/components/responses/OptionUnavailable"
+      x-codeSamples:
+        - lang: bash
+          label: symbol=NVDA
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/options/snapshot/chain?symbol=NVDA' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: NVDA · 2027-01-04 · 132 C
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/options/snapshot/chain?symbol=NVDA&expiration_date=2027-01-04&strike_price=132&contract_type=call' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+  /v1/market/ticker:
+    get:
+      summary: 行情快照
+      description: 查詢一個或多個產品的最新行情，包括最新成交價、漲跌幅、成交量和買賣報價。
+      parameters:
+        - name: symbols
+          in: query
+          required: true
+          description: 一個或多個產品代碼，用半形逗號分隔，最多 50 個。
           schema:
             type: string
             default: 700.HK,AAPL.US
@@ -2768,7 +3726,7 @@ paths:
         - name: type
           in: query
           required: false
-          description: 產品類型，可選。代碼無歧義時無需傳遞；若返回 `AMBIGUOUS_SYMBOL` 錯誤，按提示傳入對應值即可。可選值：`stock`、`indices`、`crypto`、`forex`、`futures`
+          description: 產品類型。代碼無歧義時可省略。
           schema:
             type: string
             enum:
@@ -2777,6 +3735,7 @@ paths:
               - crypto
               - forex
               - futures
+              - options
             example: stock
       responses:
         "200":
@@ -2811,7 +3770,7 @@ paths:
                           description: 交易產品
                         name:
                           type: string
-                          description: 產品名稱；名稱信息可用時返回
+                          description: 產品名稱
                         type:
                           type: string
                           enum:
@@ -2820,50 +3779,51 @@ paths:
                             - crypto
                             - forex
                             - futures
-                          description: 產品類型；產品類型成功識別時返回
+                            - options
+                          description: 產品類型
                         category:
                           type: string
-                          description: A 股產品細分類別（如 `sh_stock`、`sz_stock`、`bj_stock`、`etf`、`cn_bond` 或 `cn_index`），分類資料可用時返回。美國期貨在類別資料可用時也返回該欄位，例如 `equity` 或 `energy`。
+                          description: 產品類別，例如 `etf`、`equity`。
                         last_price:
                           type: string
                           description: 最新成交價
                         open:
                           type: string
-                          description: 開盤價；行情統計可用時返回。傳統市場通常為當日或當前交易時段開盤價，加密貨幣按對應行情統計窗口返回
+                          description: 開盤價。傳統市場通常按目前交易日或交易時段統計，加密貨幣按對應統計週期計算。
                         prev_close:
                           type: string
-                          description: 昨收或參考價；行情統計可用時返回。傳統市場通常為上一交易日或上一交易時段收盤價，加密貨幣按對應行情統計窗口返回。美國期貨的 `prev_close` 有值時為上一交易時段的結算價。
+                          description: 昨收價或參考價。美國期貨使用上一交易時段的結算價，加密貨幣使用對應統計週期的參考價。
                         bid_price:
                           type: string
-                          description: 最優買價；盤口報價可用時返回
+                          description: 最佳買價
                         ask_price:
                           type: string
-                          description: 最優賣價；盤口報價可用時返回
+                          description: 最佳賣價
                         volume_24h:
                           type: string
-                          description: 累計成交量；數據可用時返回。加密貨幣通常為滾動24小時成交量，傳統市場通常為當日或當前交易時段成交量
+                          description: 累計成交量。加密貨幣通常按過去 24 小時滾動統計，傳統市場通常按當日或目前交易時段統計。
                         quote_volume_24h:
                           type: string
-                          description: 與 `volume_24h` 相同統計窗口的成交額；成交額數據可用時返回
+                          description: 成交額，統計週期與 `volume_24h` 一致。
                         high_24h:
                           type: string
-                          description: 最高價；數據可用時返回，統計窗口與 `volume_24h` 一致
+                          description: 最高價，統計週期與 `volume_24h` 一致。
                         low_24h:
                           type: string
-                          description: 最低價；數據可用時返回，統計窗口與 `volume_24h` 一致
+                          description: 最低價，統計週期與 `volume_24h` 一致。
                         price_change_24h:
                           type: string
-                          description: 價格變化；數據可用時返回，統計窗口與 `volume_24h` 一致
+                          description: 價格變化，統計週期與 `volume_24h` 一致。
                         price_change_percent_24h:
                           type: string
-                          description: 價格變化百分比；數據可用時返回，非空數值保留兩位小數
+                          description: 價格變化百分比，保留兩位小數。
                         timestamp:
                           type: integer
                           format: int64
-                          description: Unix 時間戳，單位為毫秒
+                          description: Unix 毫秒時間戳。美股期權使用最新成交時間，買賣報價可能獨立更新。
                         pre_market_quote:
                           type: object
-                          description: 盤前行情對象；僅支援擴展交易時段的產品（如美股）且盤前行情數據可用時返回
+                          description: 盤前行情，適用於美股等支援延長交易時段的產品。
                           required:
                             - last_done
                             - timestamp
@@ -2879,14 +3839,14 @@ paths:
                             timestamp:
                               type: integer
                               format: int64
-                              description: Unix 時間戳，單位為毫秒
+                              description: 盤前行情時間戳，Unix 毫秒（UTC）。
                             volume:
                               type: integer
                               format: int64
                               description: 成交量
                             quote_volume:
                               type: string
-                              description: 成交額，期貨通常不返回
+                              description: 盤前成交額。
                             high:
                               type: string
                               description: 最高價
@@ -2898,7 +3858,7 @@ paths:
                               description: 盤前參考昨收價。
                         post_market_quote:
                           type: object
-                          description: 盤後行情對象；僅支援擴展交易時段的產品（如美股）且盤後行情數據可用時返回
+                          description: 盤後行情，適用於美股等支援延長交易時段的產品。
                           required:
                             - last_done
                             - timestamp
@@ -2914,14 +3874,14 @@ paths:
                             timestamp:
                               type: integer
                               format: int64
-                              description: Unix 時間戳，單位為毫秒
+                              description: 盤後行情時間戳，Unix 毫秒（UTC）。
                             volume:
                               type: integer
                               format: int64
                               description: 成交量
                             quote_volume:
                               type: string
-                              description: 成交額，期貨通常不返回
+                              description: 盤後成交額。
                             high:
                               type: string
                               description: 最高價
@@ -2933,7 +3893,7 @@ paths:
                               description: 盤後參考昨收價。
                         overnight_quote:
                           type: object
-                          description: 夜盤行情對象；僅支援擴展交易時段的產品（如美股）且夜盤行情數據可用時返回
+                          description: 夜盤行情，適用於美股等支援延長交易時段的產品。
                           required:
                             - last_done
                             - timestamp
@@ -2949,14 +3909,14 @@ paths:
                             timestamp:
                               type: integer
                               format: int64
-                              description: Unix 時間戳，單位為毫秒
+                              description: 夜盤行情時間戳，Unix 毫秒（UTC）。
                             volume:
                               type: integer
                               format: int64
                               description: 成交量
                             quote_volume:
                               type: string
-                              description: 成交額，期貨通常不返回
+                              description: 夜盤成交額。
                             high:
                               type: string
                               description: 最高價
@@ -2984,14 +3944,24 @@ paths:
                         price_change_percent_24h: "-0.01"
                         timestamp: 1773259201000
       x-codeSamples:
-        - lang: console
-          label: type=futures
+        - lang: bash
+          label: 700.HK · AAPL.US
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=ESH7%2CCLG7%2CGCG7%2CZNH7&type=futures' \
+            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=700.HK,AAPL.US' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: EURUSD
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=EURUSD' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: BTCUSDT · ETHUSDT
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=BTCUSDT,ETHUSDT&type=crypto' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/ticker/cn-stock:
     get:
-      summary: A股全量行情
+      summary: A 股全量行情
       description: 獲取A股市場當前全量行情快照。
       parameters:
         - $ref: "#/components/parameters/FullMarketCompressionHeader"
@@ -3001,11 +3971,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FullMarketTickerResponse"
+                $ref: "#/components/schemas/CNFullMarketTickerResponse"
         "406":
-          description: 請求成功。
+          description: 請在 Accept-Encoding 中指定 gzip、br 或 zstd。
         "503":
-          description: 請求成功。
+          description: 全量行情快照暫時無法取得，請稍後重試。
       x-codeSamples:
         - lang: console
           source: |-
@@ -3015,7 +3985,7 @@ paths:
               --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/ticker/hk-stock:
     get:
-      summary: 港股全量行情快照（REST）
+      summary: 港股全量行情
       description: 獲取港股市場當前全量行情快照。
       parameters:
         - $ref: "#/components/parameters/FullMarketCompressionHeader"
@@ -3027,9 +3997,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/FullMarketTickerResponse"
         "406":
-          description: 請求成功。
+          description: 請在 Accept-Encoding 中指定 gzip、br 或 zstd。
         "503":
-          description: 請求成功。
+          description: 全量行情快照暫時無法取得，請稍後重試。
       x-codeSamples:
         - lang: console
           source: |-
@@ -3039,7 +4009,7 @@ paths:
               --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/ticker/us-stock:
     get:
-      summary: 美股全量行情快照（REST）
+      summary: 美股全量行情
       description: 獲取美股市場當前全量行情快照。
       parameters:
         - $ref: "#/components/parameters/FullMarketCompressionHeader"
@@ -3049,11 +4019,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FullMarketTickerResponse"
+                $ref: "#/components/schemas/USFullMarketTickerResponse"
         "406":
-          description: 請求成功。
+          description: 請在 Accept-Encoding 中指定 gzip、br 或 zstd。
         "503":
-          description: 請求成功。
+          description: 全量行情快照暫時無法取得，請稍後重試。
       x-codeSamples:
         - lang: console
           source: |-
@@ -3064,12 +4034,12 @@ paths:
   /v1/market/kline:
     get:
       summary: K 線查詢
-      description: 按週期和時間範圍查詢 K 線數據。
+      description: 按週期和時間範圍查詢單個產品的 K 線，取得開盤價、最高價、最低價、收盤價和成交量。
       parameters:
         - name: symbol
           in: query
           required: true
-          description: 交易產品代碼
+          description: 單個產品代碼，例如 `700.HK`。
           schema:
             type: string
             default: 700.HK
@@ -3077,7 +4047,7 @@ paths:
         - name: interval
           in: query
           required: true
-          description: K線週期，可選值：1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 1d, 1w, 1M
+          description: K 線週期，例如 `1m`（1 分鐘）或 `1d`（1 天）。
           schema:
             type: string
             enum:
@@ -3097,7 +4067,7 @@ paths:
         - name: limit
           in: query
           required: false
-          description: 返回記錄數，默認 100；大於 1000 時按 1000 處理，非正數使用默認值 100
+          description: 回傳的 K 線數量，預設 100，最多 1,000。
           schema:
             type: integer
             example: 100
@@ -3107,18 +4077,20 @@ paths:
           description: 開始時間戳（毫秒）
           schema:
             type: integer
-            example: 1703123456789
+            format: int64
+            example: 1773291600000
         - name: end_time
           in: query
           required: false
           description: 結束時間戳（毫秒）
           schema:
             type: integer
-            example: 1703209856789
+            format: int64
+            example: 1773298799999
         - name: type
           in: query
           required: false
-          description: 產品類型，可選。代碼無歧義時無需傳遞；若返回 `AMBIGUOUS_SYMBOL` 錯誤，按提示傳入對應值即可。可選值：`stock`、`indices`、`crypto`、`forex`、`futures`
+          description: 產品類型。代碼有歧義時，依 `AMBIGUOUS_SYMBOL` 提示選擇。
           schema:
             type: string
             enum:
@@ -3127,11 +4099,12 @@ paths:
               - crypto
               - forex
               - futures
+              - options
             example: stock
         - name: adjust
           in: query
           required: false
-          description: 復權方式，適用於 A 股、港股和美股。可選值：`none` 不復權、`forward` 前復權、`backward` 後復權；不傳時默認不復權（`none`）。美國期貨使用 `adjust=none`。
+          description: 復權方式，預設為 `none`（不復權）。A 股、港股和美股另支援 `forward`（前復權）和 `backward`（後復權）。
           schema:
             type: string
             enum:
@@ -3139,7 +4112,7 @@ paths:
               - forward
               - backward
             default: none
-            example: forward
+            example: none
       responses:
         "200":
           description: 請求成功。
@@ -3168,6 +4141,7 @@ paths:
                           - crypto
                           - forex
                           - futures
+                          - options
                       interval:
                         type: string
                         example: 1h
@@ -3186,6 +4160,8 @@ paths:
                           properties:
                             time:
                               type: integer
+                              format: int64
+                              description: K 線起始時間，Unix 毫秒時間戳。
                             open:
                               type: string
                             high:
@@ -3198,10 +4174,10 @@ paths:
                               type: string
                             quote_volume:
                               type: string
-                              description: 成交額，期貨通常不返回
+                              description: 成交額（部分市場支援）
                             open_interest:
                               type: string
-                              description: 持倉量。適用的期貨市場提供相關資料時返回。
+                              description: 期貨持倉量（部分市場支援）
                         example:
                           - time: 1773291600000
                             open: "545.5"
@@ -3211,20 +4187,30 @@ paths:
                             volume: "1549300"
                             quote_volume: "842560983.33"
       x-codeSamples:
-        - lang: console
-          label: type=futures
+        - lang: bash
+          label: 700.HK · 1h
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=ESH7&type=futures&interval=1m&adjust=none&limit=3' \
+            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=700.HK&interval=1h' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: 700.HK · 2026-03-12
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=700.HK&interval=1h&start_time=1773291600000&end_time=1773298799999' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: BTCUSDT · 1d
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=BTCUSDT&interval=1d&limit=30' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/depth:
     get:
       summary: 盤口深度
-      description: 獲取交易品種的即時買賣盤口數據。
+      description: 查詢單個產品的即時買賣盤，查看各檔報價和掛單數量。
       parameters:
         - name: symbol
           in: query
           required: true
-          description: 交易產品代碼
+          description: 必填。交易產品代碼，例如 `700.HK`。
           schema:
             type: string
             default: 700.HK
@@ -3232,7 +4218,7 @@ paths:
         - name: type
           in: query
           required: false
-          description: 產品類型，可選。代碼無歧義時無需傳遞；若返回 `AMBIGUOUS_SYMBOL` 錯誤，按提示傳入對應值即可。可選值：`stock`、`indices`、`crypto`、`forex`、`futures`
+          description: 選填。產品類型。若回傳 `AMBIGUOUS_SYMBOL`，請依提示指定類型。
           schema:
             type: string
             enum:
@@ -3241,6 +4227,7 @@ paths:
               - crypto
               - forex
               - futures
+              - options
             example: stock
       responses:
         "200":
@@ -3270,12 +4257,19 @@ paths:
                           - crypto
                           - forex
                           - futures
+                          - options
                       timestamp:
                         type: integer
+                        format: int64
+                        description: 盤口更新時間，Unix 毫秒時間戳。
                         example: 1768274016162
+                      midpoint:
+                        type: string
+                        description: 買一價與賣一價的平均值（字串），僅美股期權回傳。
+                        example: "0.845"
                       bids:
                         type: array
-                        description: 買盤數組，每個元素為 [價格, 數量]。美國期貨最多返回一檔。
+                        description: 買盤檔位，每檔為 `[價格, 數量]`，按價格由高至低排列。
                         items:
                           type: array
                           items:
@@ -3287,7 +4281,7 @@ paths:
                             - "40800"
                       asks:
                         type: array
-                        description: 賣盤數組，每個元素為 [價格, 數量]。美國期貨最多返回一檔。
+                        description: 賣盤檔位，每檔為 `[價格, 數量]`，按價格由低至高排列。
                         items:
                           type: array
                           items:
@@ -3297,37 +4291,122 @@ paths:
                             - "36100"
                           - - "627"
                             - "50700"
+              examples:
+                hkStocks:
+                  summary: 港股
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: 700.HK
+                      type: stock
+                      timestamp: 1768274016162
+                      bids:
+                        - - "626"
+                          - "19700"
+                        - - "625.5"
+                          - "40800"
+                      asks:
+                        - - "626.5"
+                          - "36100"
+                        - - "627"
+                          - "50700"
+                crypto:
+                  summary: 加密貨幣
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: BTCUSDT
+                      type: crypto
+                      timestamp: 1703123456789
+                      bids:
+                        - - "43250.50"
+                          - "0.125"
+                        - - "43250.00"
+                          - "0.250"
+                      asks:
+                        - - "43251.00"
+                          - "0.180"
+                        - - "43251.50"
+                          - "0.320"
+                usFutures:
+                  summary: 美國期貨
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: ESH7
+                      type: futures
+                      timestamp: 1798136100064
+                      bids:
+                        - - "7490"
+                          - "1"
+                      asks:
+                        - - "7490.75"
+                          - "3"
+                usOptions:
+                  summary: 美股期權
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: NVDA270104C00132000
+                      type: options
+                      timestamp: 1798135199507
+                      bids:
+                        - - "0.84"
+                          - "1"
+                      asks:
+                        - - "0.85"
+                          - "2"
+                      midpoint: "0.845"
       x-codeSamples:
-        - lang: console
-          label: type=futures
+        - lang: bash
+          label: 700.HK
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=700.HK' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: BTCUSDT
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=BTCUSDT&type=crypto' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: ESH7
           source: |-
             curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=ESH7&type=futures' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: NVDA270104C00132000
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=NVDA270104C00132000&type=options' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/trades:
     get:
       summary: 逐筆成交
-      description: 查詢最近逐筆成交，以及中國期貨和美國期貨的歷史逐筆成交。
+      description: 查詢單一產品的逐筆成交價格、數量和時間。部分市場支援依日期或時間範圍查詢歷史成交。
       parameters:
         - name: symbol
           in: query
           required: true
-          description: 產品代碼。中國期貨可用月份合約（如 `TL2703`）或主力連續合約（如 `TL8888`）。美國期貨使用目錄中的原始合約代碼，如 `ESH7`。
+          description: 產品代碼，每次查詢一個產品。合約請填寫完整代碼。
           schema:
             type: string
-            example: TL8888
+            example: 700.HK
         - name: limit
           in: query
           required: false
-          description: 返回記錄數。最近逐筆預設 100、最多 1,000。中國期貨和美國期貨歷史逐筆預設 1,000、最多 10,000。
+          description: 返回記錄數。最近逐筆預設 100、最多 1,000。歷史逐筆預設 1,000，取值範圍 1–10,000。
           schema:
             type: integer
             minimum: 1
             maximum: 10000
-            example: 100
+            example: 3
         - name: type
           in: query
           required: false
-          description: 產品類型，可選。代碼無歧義時無需傳遞；若返回 `AMBIGUOUS_SYMBOL` 錯誤，按提示傳入對應值即可。可選值：`stock`、`indices`、`crypto`、`forex`、`futures`。查詢中國期貨和美國期貨歷史逐筆時傳入 `futures`。
+          description: 產品類型。代碼有歧義時，依 `AMBIGUOUS_SYMBOL` 提示選擇。
           schema:
             type: string
             enum:
@@ -3336,18 +4415,19 @@ paths:
               - crypto
               - forex
               - futures
-            example: futures
+              - options
+            example: stock
         - name: date
           in: query
           required: false
-          description: 歷史逐筆日期（`YYYYMMDD`）。中國期貨填交易日，美國期貨填交易時段結束日。與 `start_time`、`end_time` 互斥。
+          description: 查詢日期，格式為 `YYYYMMDD`。與時間範圍互斥。
           schema:
             type: string
             pattern: ^[0-9]{8}$
         - name: start_time
           in: query
           required: false
-          description: 中國期貨和美國期貨歷史逐筆的起點（含），使用 RFC 3339 或 Unix 毫秒。須與 `end_time` 同時傳入，省略 `date`。
+          description: 起始時間（含），與 `end_time` 同時傳入。支援 RFC 3339 或 Unix 毫秒。
           schema:
             oneOf:
               - type: string
@@ -3357,7 +4437,7 @@ paths:
         - name: end_time
           in: query
           required: false
-          description: 範圍終點（含），使用 RFC 3339 或 Unix 毫秒。須與 `start_time` 同時傳入且晚於起點。中國期貨按北京時間計算，起訖日期最多相隔 365 天。美國期貨最長 365 × 24 小時。
+          description: 結束時間（含），須晚於 `start_time`。同樣支援 RFC 3339 或 Unix 毫秒。
           schema:
             oneOf:
               - type: string
@@ -3383,7 +4463,7 @@ paths:
                     properties:
                       symbol:
                         type: string
-                        example: BU2609
+                        example: 700.HK
                       type:
                         type: string
                         enum:
@@ -3392,23 +4472,25 @@ paths:
                           - crypto
                           - forex
                           - futures
-                        example: futures
+                          - options
+                        example: stock
                       trades:
                         type: array
-                        description: 中國期貨和美國期貨歷史逐筆按成交時間升序返回。所查時段無成交時返回 HTTP 200，`data.trades` 為 `[]`。
+                        description: 成交紀錄陣列。歷史成交依時間遞增排列，所查時段無成交時回傳 HTTP 200 和空陣列 `[]`。
                         items:
                           type: object
                           properties:
                             id:
                               type: string
-                              example: 1703123456789_0
+                              description: 成交識別碼，請以字串讀取。
+                              example: "20950"
                             price:
                               type: string
-                              example: "4315.00"
+                              example: "553.000"
                             quantity:
                               type: string
-                              description: 成交數量。中國期貨歷史逐筆以手為單位。
-                              example: "2"
+                              description: 成交數量。美股期權以張為單位，中國期貨歷史逐筆以手為單位。
+                              example: "100"
                             side:
                               type: string
                               enum:
@@ -3416,13 +4498,20 @@ paths:
                                 - sell
                                 - neutral
                                 - unknown
-                              description: 選填。成交方向為 `buy`、`sell` 或 `neutral`。中國期貨歷史逐筆方向不明時為 `unknown`。美國期貨省略此欄位。
-                              example: sell
+                              description: 選填。成交方向為 `buy`、`sell` 或 `neutral`。中國期貨歷史逐筆方向不明時為 `unknown`。
+                              example: buy
+                            trade_session:
+                              type: string
+                              enum:
+                                - pre_market
+                                - post_market
+                                - overnight
+                              description: 選擇性欄位。美股延長交易時段，`pre_market`（盤前）、`post_market`（盤後）或 `overnight`（夜盤）。
                             timestamp:
                               type: integer
                               format: int64
-                              description: 成交時間（毫秒時間戳，UTC）
-                              example: 1703123456789
+                              description: 成交時間（UTC Unix 毫秒）。同一毫秒可能有多筆成交，請勿僅依時間戳去除重複紀錄。
+                              example: 1773371154000
                             time_precision:
                               type: string
                               description: 中國期貨歷史逐筆返回 `second`，表示時間戳精確到秒。
@@ -3431,11 +4520,11 @@ paths:
                               type:
                                 - integer
                                 - "null"
-                              description: 持倉量變化。適用的期貨市場提供相關資料時返回。
+                              description: 期貨持倉量變化（部分市場支援）
                               example: 0
                             position_effect:
                               type: string
-                              description: 持倉影響。適用的期貨市場提供相關資料時返回，取值見下表。
+                              description: 期貨持倉變化類型（部分市場支援），取值見下表。
                               enum:
                                 - long_open
                                 - short_open
@@ -3447,6 +4536,21 @@ paths:
                                 - short_transfer
                               example: short_transfer
               examples:
+                recentTrades:
+                  summary: 最近成交
+                  description: 回應節錄，成交 ID 為示例值。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: 700.HK
+                      type: stock
+                      trades:
+                        - id: "20950"
+                          price: "553.000"
+                          quantity: "100"
+                          side: buy
+                          timestamp: 1773371154000
                 usFuturesByRange:
                   summary: 按時間範圍查詢美國期貨歷史逐筆
                   description: 回應節錄，成交 ID 為示例值。
@@ -3530,26 +4634,50 @@ paths:
                       symbol: 0AF704
                       type: futures
                       trades: []
+                usOptionByDate:
+                  summary: 按日期查詢美股期權逐筆成交
+                  description: 回應節錄，成交 ID 為示例值。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: SPY261222C00725000
+                      type: options
+                      trades:
+                        - id: example-trade-id
+                          price: "4.72"
+                          quantity: "1"
+                          timestamp: 1797942817881
       x-codeSamples:
-        - lang: console
-          label: ESZ6 · start_time + end_time
+        - lang: bash
+          label: 700.HK · limit=3
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&start_time=2026-12-04T14%3A30%3A07Z&end_time=2026-12-04T14%3A31%3A07Z&limit=25' \
+            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=700.HK&limit=3' \
               --header 'X-API-Key: <YOUR_API_KEY>'
         - lang: bash
-          label: TL8888 · date
+          label: TL8888 · 2026-12-11
           source: |-
             curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=TL8888&type=futures&date=20261211&limit=1' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: SPY · 2026-12-22
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=SPY261222C00725000&type=options&date=20261222&limit=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: ESZ6 · start_time + end_time
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&start_time=1796394607000&end_time=1796394667000&limit=25' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/symbols/available:
     get:
       summary: 產品查詢
-      description: 查詢 TickDB 支援的產品，涵蓋外匯、指數、美股、港股、A股、期貨、加密貨幣等市場，產品列表持續增加中。
+      description: 按市場和產品類型查找可用產品，取得查詢和訂閱行情所需的產品代碼。
       parameters:
         - name: type
           in: query
           required: false
-          description: 產品類型過濾，可選值：stock, crypto, forex, indices, futures
+          description: 產品類型過濾，可選值：stock, crypto, forex, indices, futures, options
           schema:
             type: string
             enum:
@@ -3558,7 +4686,8 @@ paths:
               - forex
               - indices
               - futures
-            example: futures
+              - options
+            example: stock
         - name: market
           in: query
           required: false
@@ -3570,21 +4699,35 @@ paths:
               - US
               - HK
               - CN
-            example: US
+            example: HK
         - name: exchange
           in: query
           required: false
-          description: 美國期貨交易所篩選，可選 `CME`、`CBOT`、`NYMEX`、`COMEX`。
+          description: 按交易所篩選美國期貨，例如 `CME`。
           schema:
             type: string
-            example: CME
+            enum:
+              - CME
+              - CBOT
+              - NYMEX
+              - COMEX
         - name: category
           in: query
           required: false
-          description: 美國期貨類別篩選，可選 `energy`、`freight`、`equity`、`metals`、`agricultural`、`weather`、`commodity_index`、`foreign_exchange`、`interest_rate`、`housing`。
+          description: 按產品類別篩選美國期貨，例如 `equity`。類別代碼見[資料規範](../data-specification)。
           schema:
             type: string
-            example: equity
+            enum:
+              - energy
+              - freight
+              - equity
+              - metals
+              - agricultural
+              - weather
+              - commodity_index
+              - foreign_exchange
+              - interest_rate
+              - housing
         - name: limit
           in: query
           required: false
@@ -3628,7 +4771,7 @@ paths:
                           properties:
                             symbol:
                               type: string
-                              description: 產品代碼
+                              description: 產品代碼。`type=options` 時為標的代碼。
                               example: 000001.SZ
                             name:
                               type: string
@@ -3641,10 +4784,10 @@ paths:
                               example: stock
                             exchange:
                               type: string
-                              description: 交易所代碼，目錄提供該欄位時返回，如 `CME`。
+                              description: 交易所代碼（選填），如 `CME`。
                             category:
                               type: string
-                              description: 產品類別代碼，目錄提供該欄位時返回，如 `equity`。
+                              description: 產品類別代碼（選填），如 `equity`。
                             currency:
                               type: string
                               example: CNY
@@ -3655,7 +4798,7 @@ paths:
                               type: string
                               format: date-time
                               description: 更新時間，RFC 3339 日期時間字符串，包含時區信息
-                              example: 2026-03-15T20:27:58Z
+                              example: "2026-03-15T20:27:58Z"
                       summary:
                         type: object
                         properties:
@@ -3684,7 +4827,7 @@ paths:
                             type: string
                             format: date-time
                             description: 最後更新時間，RFC 3339 日期時間字符串，包含時區信息
-                            example: 2026-03-27T11:09:44+08:00
+                            example: "2026-03-27T11:09:44+08:00"
                       pagination:
                         type: object
                         properties:
@@ -3701,52 +4844,213 @@ paths:
                             type: integer
                             example: 10
               examples:
-                usFuturesCmeEquity:
-                  summary: 按 CME 和股指與權益類別篩選美國期貨
-                  description: 回應節錄，呈現目錄代碼和分頁資訊。
+                hkStocks:
+                  summary: 港股
+                  description: 回應節錄，僅顯示一個產品。
                   value:
                     code: 0
                     message: success
                     data:
                       products:
-                        - symbol: 2GTH7
-                          market: US
+                        - symbol: "700"
+                          type: stock
+                          market: HK
+                          exchange: HKEX
+                          category: hk_stock
+                          is_active: true
+                hkIndices:
+                  summary: 港股指數
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: HSI
+                          type: indices
+                          market: HK
+                          exchange: HKEX
+                          category: hk_index
+                          is_active: true
+                hkFutures:
+                  summary: 香港期貨
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: HSI8888
                           type: futures
+                          market: HK
+                          exchange: HKEX
+                          category: hk_financial_futures
+                          is_active: true
+                usStocks:
+                  summary: 美股
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: AAPL
+                          type: stock
+                          market: US
+                          exchange: NASDAQ
+                          category: us_nasdaq
+                          is_active: true
+                usOptionUnderlyings:
+                  summary: 美股期權標的
+                  description: 範例節錄，用標的代碼查詢期權合約。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: NVDA
+                          type: options
+                          market: US
+                          is_active: true
+                usFuturesCmeEquity:
+                  summary: 美國期貨
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: ESH7
+                          type: futures
+                          market: US
                           exchange: CME
                           category: equity
                           is_active: true
-                        - symbol: 2GTM7
-                          market: US
-                          type: futures
-                          exchange: CME
-                          category: equity
+                cnStocks:
+                  summary: A股
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: "600519"
+                          type: stock
+                          market: CN
+                          exchange: SH
+                          category: sh_stock
                           is_active: true
-                        - symbol: 2GTU7
-                          market: US
-                          type: futures
-                          exchange: CME
-                          category: equity
+                cnIndices:
+                  summary: A股指數
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: "000001"
+                          type: indices
+                          market: CN
+                          exchange: SH
+                          category: cn_index
                           is_active: true
-                      pagination:
-                        limit: 3
-                        offset: 0
-                        total: 1940
-                        count: 3
+                cnFutures:
+                  summary: 中國期貨
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: IF8888
+                          type: futures
+                          market: CN
+                          exchange: CFFEX
+                          category: cn_futures
+                          is_active: true
+                forex:
+                  summary: 外匯
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: EURUSD
+                          type: forex
+                          market: GLOBAL
+                          is_active: true
+                preciousMetals:
+                  summary: 貴金屬
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: XAUUSD
+                          type: forex
+                          market: GLOBAL
+                          is_active: true
+                globalIndices:
+                  summary: 全球指數
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: SPX
+                          type: indices
+                          market: GLOBAL
+                          is_active: true
+                crypto:
+                  summary: 加密貨幣
+                  description: 回應節錄，僅顯示一個產品。
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: BTCUSDT
+                          type: crypto
+                          market: GLOBAL
+                          is_active: true
       x-codeSamples:
-        - lang: console
-          label: type=futures
+        - lang: bash
+          label: HK · stock
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=US&type=futures&exchange=CME&category=equity&limit=3&offset=0' \
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=HK&type=stock&limit=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: HK · offset=3
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=HK&type=stock&limit=3&offset=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: GLOBAL · forex
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=GLOBAL&type=forex&limit=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: US · options
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=US&type=options&limit=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: CME · equity
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=US&type=futures&exchange=CME&category=equity&limit=3' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/kline/latest:
     get:
       summary: 實時 K 線
-      description: 按交易品種和週期取得最近的 K 線資料。
+      description: 指定一個週期，查詢一個或多個產品各自最新的一根 K 線。
       parameters:
         - name: symbols
           in: query
           required: true
-          description: 交易產品代碼，多個用逗號分隔，最多50個，例如：AAPL.US,00700.HK
+          description: 一個或多個產品代碼，用半形逗號分隔，最多 50 個。
           schema:
             type: string
             default: AAPL.US,00700.HK
@@ -3754,7 +5058,7 @@ paths:
         - name: interval
           in: query
           required: true
-          description: K線週期，可選值：1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 1d, 1w, 1M
+          description: K 線週期，例如 `1m`（1 分鐘）或 `1d`（1 天）。
           schema:
             type: string
             enum:
@@ -3774,7 +5078,7 @@ paths:
         - name: type
           in: query
           required: false
-          description: 產品類型，可選。代碼無歧義時無需傳遞；若返回 `AMBIGUOUS_SYMBOL` 錯誤，按提示傳入對應值即可。可選值：`stock`、`indices`、`crypto`、`forex`、`futures`
+          description: 產品類型。代碼有歧義時，依 `AMBIGUOUS_SYMBOL` 提示選擇。
           schema:
             type: string
             enum:
@@ -3783,11 +5087,12 @@ paths:
               - crypto
               - forex
               - futures
+              - options
             example: stock
         - name: adjust
           in: query
           required: false
-          description: 復權方式，適用於 A 股、港股和美股。可選值：`none` 不復權、`forward` 前復權、`backward` 後復權；不傳時默認不復權（`none`）。美國期貨僅使用不復權模式（`none`）。
+          description: 復權方式，預設為 `none`（不復權）。A 股、港股和美股另支援 `forward`（前復權）和 `backward`（後復權）。
           schema:
             type: string
             enum:
@@ -3795,7 +5100,7 @@ paths:
               - forward
               - backward
             default: none
-            example: forward
+            example: none
       responses:
         "200":
           description: 請求成功。
@@ -3825,6 +5130,7 @@ paths:
                             - crypto
                             - forex
                             - futures
+                            - options
                         interval:
                           type: string
                         adjust:
@@ -3837,12 +5143,14 @@ paths:
                           example: none
                         klines:
                           type: array
-                          description: K線數據數組。美國期貨返回最近可用的一根 K 線，無可用資料時為 `[]`。
+                          description: 各產品最近一根可用的 K 線。
                           items:
                             type: object
                             properties:
                               time:
                                 type: integer
+                                format: int64
+                                description: K 線起始時間，Unix 毫秒時間戳。
                               open:
                                 type: string
                               high:
@@ -3855,10 +5163,10 @@ paths:
                                 type: string
                               quote_volume:
                                 type: string
-                                description: 成交額，期貨通常不返回
+                                description: 成交額（部分市場支援）
                               open_interest:
                                 type: string
-                                description: 持倉量。適用的期貨市場提供相關資料時返回。
+                                description: 期貨持倉量（部分市場支援）
                     example:
                       - symbol: AAPL.US
                         interval: 3m
@@ -3883,7 +5191,7 @@ paths:
                             volume: "80300"
                             quote_volume: "43656433.33"
         "400":
-          description: 請求成功。
+          description: 請求參數有誤，請檢查產品代碼和 K 線週期。
           content:
             application/json:
               schema:
@@ -3896,7 +5204,7 @@ paths:
                     type: string
                     example: Invalid parameters
         "401":
-          description: 請求成功。
+          description: 請在 X-API-Key 請求標頭中提供有效的 API Key。
           content:
             application/json:
               schema:
@@ -3909,10 +5217,20 @@ paths:
                     type: string
                     example: Unauthorized
       x-codeSamples:
-        - lang: console
-          label: type=futures
+        - lang: bash
+          label: AAPL.US · 00700.HK
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=ESH7&type=futures&interval=1m' \
+            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=AAPL.US,00700.HK&interval=3m' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: EURUSD · 1h
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=EURUSD&interval=1h' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: SPX · NDX · 1d
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=SPX,NDX&interval=1d&type=indices' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/kline/ex-factors:
     get:
@@ -4003,9 +5321,9 @@ paths:
                                 type: number
                                 description: 復權計算中的加法因子
         "400":
-          description: 請求成功。
+          description: 請檢查必填參數、產品代碼和查詢條件。
         "503":
-          description: 請求成功。
+          description: 復權因子暫時無法取得，請稍後重試。
       x-codeSamples:
         - lang: console
           source: |-
@@ -4519,24 +5837,24 @@ paths:
                           type: string
                     example:
                       - symbol: 700.HK
-                        last_done: "547.5"
-                        change_val: "-4.5"
-                        change_rate: "-0.0082"
-                        volume: "16521084"
-                        turnover: "0.0018"
-                        ytd_change_rate: "-0.086"
-                        turnover_rate: "0.18"
-                        total_market_value: "4985729978437.5"
-                        capital_flow: "-277985600"
-                        amplitude: "0.0281"
-                        volume_ratio: "0.47"
-                        pe_ttm_ratio: "20.89"
-                        pb_ratio: "3.88"
-                        dividend_ratio_ttm: "0.83"
-                        five_day_change_rate: "0.0906"
-                        ten_day_change_rate: "0.0693"
-                        half_year_change_rate: "-0.1492"
-                        five_minutes_change_rate: "0"
+                        last_done: "359"
+                        change_val: "-1.6"
+                        change_rate: "-0.0044"
+                        volume: "10113183"
+                        turnover: "3621857086"
+                        ytd_change_rate: "-0.3937"
+                        turnover_rate: "0.11"
+                        total_market_value: "3263510371901"
+                        capital_flow: "86226700"
+                        amplitude: "0.0161"
+                        volume_ratio: "1.01"
+                        pe_ttm_ratio: "11.87"
+                        pb_ratio: "2.31"
+                        dividend_ratio_ttm: "1.48"
+                        five_day_change_rate: "0.0497"
+                        ten_day_change_rate: "0.0275"
+                        half_year_change_rate: "-0.1628"
+                        five_minutes_change_rate: "0.0011"
       x-codeSamples:
         - lang: console
           source: |-

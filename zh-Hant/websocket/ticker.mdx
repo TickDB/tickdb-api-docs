@@ -17,11 +17,25 @@ contextual:
 | 全量套餐（A 股、港股、美股） | ✅ |
 | 企業版 | ✅ |
 
-## 支援市場
+## 支持的市場
 
-支援市場：外匯、貴金屬、指數、美股、港股、A股、中國期貨、香港期貨、美國期貨、加密貨幣
+| 市場 | 示例 | `type` |
+|---|---|---|
+| 外匯 | EURUSD, GBPUSD, USDJPY | forex |
+| 貴金屬 | XAUUSD, XAGUSD | forex |
+| 指數 | SPX, NDX, DJI | indices |
+| 美股 | AAPL.US, NVDA.US, TSLA.US | stock |
+| 港股 | 700.HK, 9988.HK, 3690.HK | stock |
+| A股 | 600519.SH, 000001.SZ, 920186.BJ | stock |
+| 美股期權 | NVDA270104C00132000 | options |
+| 美國期貨 | ESH7, CLG7, GCG7, ZNH7 | futures |
+| 中國期貨 | BU2609, IC2606, AP8888 | futures |
+| 香港期貨 | HSI8888, MHI8888, HTI8888 | futures |
+| 加密貨幣 | BTCUSDT, ETHUSDT, ADAUSDT | crypto |
 
 ## 訂閱
+
+[建立連線](./websocket_quickstart)後，將要訂閱的[產品代碼](../data-specification)填入 `data.symbols` 陣列。
 
 ```json
 {
@@ -35,17 +49,9 @@ contextual:
 
 > `type` 對本次請求中的全部代碼生效。混合訂閱不同產品類型時請省略 `type`。代碼存在歧義時，請按產品類型拆分訂閱並傳入對應值。
 
-### 訂閱美國期貨
-
-連線至 `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`。
-
-> 美國期貨合約有到期日。訂閱前請從[產品目錄](../rest/api_symbols)選擇未到期的合約，將範例中的 `ESH7` 換成對應代碼。換月時請用新合約代碼重新訂閱，取消訂閱舊合約時仍使用舊代碼。
-
-```json
-{"cmd":"subscribe","data":{"channel":"ticker","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## 取消訂閱
+
+下例取消 `AAPL.US` 的訂閱，繼續接收 `BTCUSDT` 的推送。
 
 ```json
 {
@@ -57,15 +63,9 @@ contextual:
 }
 ```
 
-### 取消訂閱美國期貨
-
-```json
-{"cmd":"unsubscribe","data":{"channel":"ticker","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## 服務器響應
 
-ticker 消息根據不同市場類型返回不同的字段。
+每則 `ticker` 訊息對應一個產品。透過 `data.symbol` 識別產品，從 `data.last_price` 讀取最新價。以下為不同市場的推送範例。
 
 ### 指數
 
@@ -173,7 +173,7 @@ A股：
 }
 ```
 
-中國期貨：
+### 期貨
 
 ```json
 {
@@ -211,46 +211,28 @@ A股：
 }
 ```
 
-### 美國期貨
-
-美國期貨的 `timestamp` 是最後一筆成交的 Unix 時間戳，單位為毫秒。買一價或賣一價變動時，新行情可能沿用相同的時間戳。
-
-```json
-{
-  "cmd": "ticker",
-  "data": {
-    "symbol": "ESH7",
-    "type": "futures",
-    "last_price": "7490.25",
-    "bid_price": "7490",
-    "ask_price": "7490.75",
-    "timestamp": 1798136099535
-  }
-}
-```
-
 ### 字段說明
 
-字段名中的 `24h` 不代表所有市場都按滾動 24 小時統計：加密貨幣通常採用滾動 24 小時，股票和期貨通常採用當日或當前交易時段口徑。除 `symbol`、`last_price`、`timestamp` 外，字段按產品類型和數據可用性返回。
+帶 `24h` 後綴的欄位依市場統計。加密貨幣通常採用過去 24 小時的滾動統計，股票、期貨和期權通常依當日或目前交易時段統計。每則行情包含 `symbol`、`last_price` 和 `timestamp`，其他欄位依產品及交易時段而異。
 
 | 字段 | 類型 | 描述 | 市場 |
 |------|------|-------------|------|
 | symbol | string | 交易產品代碼 | 全部 |
-| name | string | 產品名稱；名稱可用時返回 | 部分產品 |
+| name | string | 產品名稱 | 部分產品 |
 | type | string | 產品類型 | 全部 |
-| category | string | 產品細分類別；分類信息可用時返回 | A股市場產品 |
+| category | string | 產品細分類別 | A股市場產品 |
 | last_price | string | 最新價格 | 全部 |
-| timestamp | int | Unix 時間戳，單位為毫秒 | 全部 |
-| open | string | 開盤價；對應行情統計可用時返回 | 股票、期貨、加密貨幣等 |
-| prev_close | string | 昨收或統計窗口參考價；數據可用時返回 | 股票、期貨、加密貨幣等 |
-| ask_price | string | 最優賣價；報價可用時返回 | 外匯、貴金屬、期貨等 |
-| bid_price | string | 最優買價；報價可用時返回 | 外匯、貴金屬、期貨等 |
-| spread | string | 買賣價差；報價可用時返回 | 外匯、貴金屬 |
-| volume_24h | string | 成交量；統計窗口見上文 | 股票、期貨、加密貨幣 |
-| quote_volume_24h | string | 與 `volume_24h` 同一統計窗口的成交額；數據可用時返回 | 股票、加密貨幣等 |
-| high_24h | string | 最高價；統計窗口與 `volume_24h` 一致 | 股票、期貨、加密貨幣 |
-| low_24h | string | 最低價；統計窗口與 `volume_24h` 一致 | 股票、期貨、加密貨幣 |
-| price_change_24h | string | 價格變化；統計窗口與 `volume_24h` 一致，數據可用時返回 | 股票、期貨、加密貨幣 |
-| price_change_percent_24h | string | 價格變化百分比；數據可用時返回 | 股票、期貨、加密貨幣 |
+| timestamp | int | Unix 毫秒時間戳。買賣報價更新時，成交時間可能不變。 | 全部 |
+| open | string | 開盤價 | 股票、期貨、期權、加密貨幣等 |
+| prev_close | string | 昨收或統計窗口參考價 | 股票、期貨、期權、加密貨幣等 |
+| ask_price | string | 最優賣價 | 外匯、貴金屬、期貨、期權等 |
+| bid_price | string | 最優買價 | 外匯、貴金屬、期貨、期權等 |
+| spread | string | 買賣價差 | 外匯、貴金屬 |
+| volume_24h | string | 成交量，統計週期見上文 | 股票、期貨、期權、加密貨幣 |
+| quote_volume_24h | string | 與 `volume_24h` 同一統計週期的成交額 | 股票、加密貨幣等 |
+| high_24h | string | 最高價，統計週期與 `volume_24h` 一致 | 股票、期貨、期權、加密貨幣 |
+| low_24h | string | 最低價，統計週期與 `volume_24h` 一致 | 股票、期貨、期權、加密貨幣 |
+| price_change_24h | string | 價格變化，統計週期與 `volume_24h` 一致 | 股票、期貨、期權、加密貨幣 |
+| price_change_percent_24h | string | 價格變化百分比 | 股票、期貨、期權、加密貨幣 |
 | trade_session | string | 當前擴展交易時段：`pre_market`、`post_market` 或 `overnight` | 美股擴展交易時段 |
-| quote_volume | string | 當前擴展交易時段成交額；數據可用時返回 | 美股擴展交易時段 |
+| quote_volume | string | 當前擴展交易時段成交額 | 美股擴展交易時段 |

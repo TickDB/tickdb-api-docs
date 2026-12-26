@@ -19,9 +19,20 @@ contextual:
 
 ## 支持的市场
 
-支持市场：美股、港股、A股、中国期货、美国期货、加密货币
+| 市场（每侧档位） | 产品代码示例 |
+| --- | --- |
+| 美股（1档） | AAPL.US |
+| 港股（10档） | 700.HK |
+| A 股（5档） | 600519.SH |
+| 美股期权（1档） | NVDA270104C00132000 |
+| 美国期货（1档） | ESH7 |
+| 中国期货（1档） | RB8888 |
+| 香港期货（10档） | HSI8888 |
+| 加密货币（最高20档） | BTCUSDT |
 
 ## 订阅
+
+[建立连接](./websocket_quickstart)后，将要订阅的[产品代码](../data-specification)填入 `data.symbols` 数组。
 
 ```json
 {
@@ -35,17 +46,9 @@ contextual:
 
 > `type` 对本次请求中的全部代码生效。混合订阅不同产品类型时请省略 `type`。代码存在歧义时，请按产品类型拆分订阅并传入对应值。
 
-### 订阅美国期货
-
-连接 `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`。
-
-> 美国期货合约有到期日。订阅前请从[产品目录](../rest/api_symbols)选择未到期的合约，将示例中的 `ESH7` 换成对应代码。换月时请用新合约代码重新订阅，退订旧合约时仍使用旧代码。
-
-```json
-{"cmd":"subscribe","data":{"channel":"depth","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## 取消订阅
+
+下例取消 `AAPL.US` 的订阅，继续接收 `BTCUSDT` 的推送。
 
 ```json
 {
@@ -57,13 +60,9 @@ contextual:
 }
 ```
 
-### 取消订阅美国期货
-
-```json
-{"cmd":"unsubscribe","data":{"channel":"depth","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## 服务器响应
+
+每条 `depth` 消息包含一个产品的买卖盘。`data.bids[0]` 和 `data.asks[0]` 分别为买一和卖一。实际档位数取决于可用报价，无报价的一侧返回 `[]`。
 
 ```json
 {
@@ -83,23 +82,6 @@ contextual:
 }
 ```
 
-### 美国期货
-
-买卖盘各最多一档。`bids` 和 `asks` 分别返回可用的买一和卖一。某一侧没有报价时，该侧返回空数组。
-
-```json
-{
-  "cmd": "depth",
-  "data": {
-    "symbol": "ESH7",
-    "type": "futures",
-    "bids": [["7490", "1"]],
-    "asks": [["7490.75", "3"]],
-    "timestamp": 1798136100064
-  }
-}
-```
-
 ### 字段说明
 
 | 字段 | 类型 | 描述 |
@@ -108,7 +90,7 @@ contextual:
 | type | string | 产品类型，视返回数据而定 |
 | bids | array | 买盘档位：`[价格, 数量]` |
 | asks | array | 卖盘档位：`[价格, 数量]` |
-| timestamp | int | Unix 时间戳，单位为毫秒。美国期货使用报价时间。 |
+| timestamp | int | 盘口更新时间，Unix 毫秒时间戳。 |
 
 **排序**
 - `bids`：价格降序

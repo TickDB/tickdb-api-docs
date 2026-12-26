@@ -1,5 +1,5 @@
 ---
-title: 港股全量行情快照（REST）
+title: 港股全量行情
 description: 獲取港股市場當前全量行情快照。
 openapi: "openapi.zh-Hant.yaml GET /v1/market/ticker/hk-stock"
 contextual:

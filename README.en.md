@@ -1,6 +1,6 @@
 # TickDB API Documentation
 
-TickDB API documentation repository covering real-time and historical market data, full-market quotes for A-shares, Hong Kong stocks, and US stocks, financial and fundamental data, financial calendars, and market information. **REST API and WebSocket** support forex, precious metals, indices, US stocks, HK stocks, A-shares, futures, and crypto.
+TickDB API documentation repository covering real-time and historical market data, full-market quotes for A-shares, Hong Kong stocks, and US stocks, financial and fundamental data, financial calendars, and market information. **REST API and WebSocket** support forex, precious metals, indices, US stocks, HK stocks, A-shares, options, futures, and crypto.
 
 🌐 **Website**: https://tickdb.ai  
 📘 **Live Docs**: https://docs.tickdb.ai  
@@ -45,7 +45,7 @@ Documentation is automatically deployed to Mintlify whenever changes are pushed 
 ```
 ├── docs.json              # Mintlify configuration
 ├── openapi.base.yaml      # Canonical REST API contract
-├── openapi.yaml           # Simplified Chinese REST specification (OpenAPI 3.0)
+├── openapi.yaml           # Simplified Chinese REST specification (OpenAPI 3.1)
 ├── openapi.zh-Hant.yaml   # Traditional Chinese REST specification
 ├── openapi.en.yaml        # English REST specification
 ├── asyncapi.base.json     # Canonical WebSocket protocol contract
@@ -93,7 +93,7 @@ Primary Mintlify configuration file, including:
 
 `openapi.base.yaml` and `asyncapi.base.json` are the canonical REST and WebSocket contracts. Scripts generate the three localized specifications; pages use the matching language's specification for Try It or the WebSocket playground.
 
-REST documentation covers general market data, stock markets, full-market quotes, financial and fundamental data, financial calendars, market information, and API key status. WebSocket documentation covers `ticker`, `depth`, `trade`, `ping`, and full-market subscriptions for A-shares, Hong Kong stocks, and US stocks.
+REST documentation covers general market data, options, stock markets, full-market quotes, financial and fundamental data, financial calendars, market information, and API key status. WebSocket documentation covers `ticker`, `depth`, `trade`, `ping`, and full-market subscriptions for A-shares, Hong Kong stocks, and US stocks.
 
 `docs.json` manages navigation in all three languages. Each language's pages describe endpoint behavior, examples, and supported markets.
 
@@ -102,7 +102,8 @@ REST documentation covers general market data, stock markets, full-market quotes
 - ✅ **Multi-language support**: English, Simplified Chinese, Traditional Chinese
 - ✅ **Interactive REST APIs**: Try-It testing with API key input
 - ✅ **WebSocket playground**: Auto-generated from AsyncAPI
-- ✅ **Multi-market examples**: Forex, precious metals, indices, US stocks, HK stocks, A-shares, futures, crypto
+- ✅ **Multi-market examples**: Forex, precious metals, indices, US stocks, HK stocks, A-shares, options, futures, crypto
+- ✅ **Options** include the [contract directory](en/rest/api_options_contracts.md), [option snapshots](en/rest/api_options_snapshot.md), [chain snapshots](en/rest/api_options_chain.md), and [per-contract WebSocket feeds](en/websocket/websocket_quickstart.md#us-options-subscriptions)
 - ✅ **US futures** cover CME, CBOT, NYMEX, and COMEX, with a [contract catalog](en/rest/api_symbols.md) and per-contract [WebSocket subscriptions](en/websocket/websocket_quickstart.md)
 - ✅ **[Historical futures trades](en/rest/api_trades.md)** are available by date or time range for China and US futures
 - ✅ **Full-market quotes**: One REST request retrieves a stock market's quote snapshot; one WebSocket subscription continuously receives updates for all symbols in that market

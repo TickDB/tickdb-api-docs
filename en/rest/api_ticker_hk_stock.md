@@ -1,5 +1,5 @@
 ---
-title: Full HK Stock Market Tickers
+title: HK Stock Tickers
 description: Retrieve the current full-market ticker snapshot for the Hong Kong market.
 openapi: "openapi.en.yaml GET /v1/market/ticker/hk-stock"
 contextual:

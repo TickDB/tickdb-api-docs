@@ -9,6 +9,7 @@ description: Symbol naming, timestamps, and K-line interval rules.
 - Metals: `XAUUSD`
 - Indices: `SPX`
 - US Stocks: `AAPL.US`
+- US Options: `NVDA270104C00132000`
 - HK Stocks: `700.HK`
 - A-Shares: `000001.SZ` (Shenzhen), `600000.SH` (Shanghai), `920186.BJ` (Beijing)
 - China Futures: `BU2609` (regular contract), `AP7777` (next continuous), `AP8888` (main continuous), `AP9999` (weighted continuous)
@@ -17,6 +18,20 @@ description: Symbol naming, timestamps, and K-line interval rules.
 - Crypto: `BTCUSDT`
 
 China futures use `market=CN` and `type=futures`. Regular contract codes change with the delivery month. Continuous symbols are intended for market tracking and do not represent deliverable contracts.
+
+## US Options
+
+The contract symbol `NVDA270104C00132000` has four parts.
+
+| Part | Example | Meaning |
+| --- | --- | --- |
+| Option root | NVDA | May differ from the underlying symbol |
+| Expiration date | 270104 | January 4, 2027 (YYMMDD) |
+| Option type | C | C for call, P for put |
+| Strike price | 00132000 | 132,000 ÷ 1,000 = $132 |
+
+- Use the **underlying symbol** (such as NVDA) to query the [contract directory](./rest/api_options_contracts) or [chain snapshot](./rest/api_options_chain).
+- Use the **full contract symbol** from the directory to get an [option snapshot](./rest/api_options_snapshot) or [subscribe to quotes](./websocket/websocket_quickstart#us-options-subscriptions).
 
 ## US Futures
 
@@ -41,6 +56,7 @@ The available exchange codes (`exchange`) are `CME`, `CBOT`, `NYMEX`, and `COMEX
 
 ## Timestamp
 
+- In option snapshots, `timestamp` is an integer in Unix milliseconds and `timestamp_ns` is a string representing the same instant in Unix nanoseconds.
 - Follow each endpoint's field description for the time format and unit; do not assume every timestamp is in milliseconds.
 - Unix timestamps are usually in milliseconds, but the capital-flow endpoint uses seconds. Dates may use `YYYY-MM-DD`; date-times may follow RFC 3339, for example `2026-09-21T05:30:00Z`.
 - Unix timestamps identify UTC instants. Parse date-time strings using their included time-zone offset.
@@ -51,4 +67,4 @@ Use `type=futures` for [historical trades](./rest/api_trades). China futures sup
 
 ## Trade Direction
 
-The `side` field is optional on trade objects. It can be `buy`, `sell`, or `neutral` when the market supplies direction data. Historical China futures trades return `unknown` when direction is unavailable. US futures trade objects omit `side` in both recent and historical results.
+The `side` field is optional on trade objects. It can be `buy`, `sell`, or `neutral` when the market supplies direction data. Historical China futures trades return `unknown` when direction is unavailable.

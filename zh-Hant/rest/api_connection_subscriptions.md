@@ -1,6 +1,6 @@
 ---
-title: WebSocket 訂閱查詢
-description: 查看目前 API Key 各個線上連線訂閱的標的、市場、頻道和訂閱狀態。
+title: 訂閱查詢
+description: 查看目前 API Key 下各個線上 WebSocket 連線訂閱的標的、市場、頻道和訂閱狀態。
 openapi: "openapi.zh-Hant.yaml GET /v1/connections/subscriptions"
 contextual:
   options:
@@ -18,7 +18,7 @@ contextual:
 | 全量套餐（A 股、港股、美股） | ✅ |
 | 企業版 | ✅ |
 
-使用建立 WebSocket 連線時的 API Key。即使同一帳戶有多個 Key，也只返回本次請求使用的 Key 的線上連線。查詢帳戶下各 Key 的有效期，請使用 [API Key 管理](./api_key_status)。
+使用建立 WebSocket 連線時的 API Key。即使同一帳戶有多個 Key，也只返回本次請求使用的 Key 的線上連線。查詢帳戶下各 Key 的有效期，請使用 [金鑰管理](./api_key_status)。
 
 ## 請求參數
 

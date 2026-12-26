@@ -1,6 +1,6 @@
 ---
 title: Tick-by-Tick Trades
-description: Get recent trades or historical tick-by-tick trades for China and US futures.
+description: Get the price, quantity and time of each trade for one symbol. Some markets also support historical queries by date or time range.
 openapi: "openapi.en.yaml GET /v1/market/trades"
 contextual:
   options:
@@ -18,10 +18,6 @@ contextual:
 | Full-Market Plans (A-Shares, HK Stocks, US Stocks) | ✅ |
 | Enterprise | ✅ |
 
-## Notes
-
-Omit `date`, `start_time`, and `end_time` to query recent trades. US futures trade objects omit `side` in both recent and historical results. Trade timestamps are Unix milliseconds in UTC.
-
 ## Markets with Recent Trades
 
 | Market | Examples |
@@ -29,6 +25,7 @@ Omit `date`, `start_time`, and `end_time` to query recent trades. US futures tra
 | US Stocks | AAPL.US, TSLA.US, MSFT.US, SPY.US (ETF) |
 | HK Stocks | 700.HK, 9988.HK, 3690.HK, 2800.HK (ETF) |
 | A-Shares | 600519.SH, 000001.SZ, 920186.BJ, 510300.SH (ETF) |
+| US Options | NVDA270104C00132000 |
 | US Futures | ESH7, CLG7, GCG7, ZNH7 |
 | China Futures | BU2609, IC2606, AP8888 |
 | Hong Kong Futures | HSI8888, MHI8888, HTI8888 |
@@ -38,92 +35,50 @@ Omit `date`, `start_time`, and `end_time` to query recent trades. US futures tra
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| symbol | Yes | Trading symbol. For China futures, use a delivery month contract such as `TL2703` or a main continuous contract such as `TL8888`. For US futures, use the original contract symbol from the catalog, such as `ESH7`. |
-| limit | No | Number of trades to return. Recent trades default to 100 and return up to 1,000. Historical China and US futures trades default to 1,000 and return up to 10,000. |
-| type | No | Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures`. Pass `futures` for China and US futures historical trades. |
-| date | No | Historical date (`YYYYMMDD`). Use the exchange trading day for China futures and the trading session end date for US futures. Omit `start_time` and `end_time` when using `date`. |
-| start_time | No | Inclusive start of a historical range for China and US futures, in RFC 3339 or Unix milliseconds. Supply with `end_time` and omit `date`. |
-| end_time | No | Inclusive end in RFC 3339 or Unix milliseconds. Supply with `start_time` and use a later time. For China futures, the dates in Beijing time must be at most 365 days apart. For US futures, elapsed time cannot exceed 365 × 24 hours. |
+| symbol | Yes | One symbol per request. For contracts, use the full contract code. |
+| limit | No | Number of trades to return. Recent trades default to 100 and return up to 1,000. Historical queries accept 1–10,000 and default to 1,000. |
+| type | No | Product type. For ambiguous symbols, follow the `AMBIGUOUS_SYMBOL` prompt. |
+| date | No | Date in `YYYYMMDD` format. Omit it when specifying a time range. |
+| start_time | No | Inclusive start in RFC 3339 or Unix milliseconds. Supply it with `end_time`. |
+| end_time | No | Inclusive end in RFC 3339 or Unix milliseconds. It must be later than `start_time`. |
 
-## US Futures Recent Trades
+## Get Recent Trades
 
-> US futures contracts expire. Before running this example, choose an unexpired contract from the [product catalog](./api_symbols). Update the symbol when you roll to a new contract.
-
-```bash
-curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/trades?symbol=ESH7&type=futures&limit=5"
-```
-
-## Historical Trades for China and US Futures
-
-Choose a contract from the [symbol catalog](./api_symbols) and pass `type=futures`. Use either `date` or both `start_time` and `end_time`. The two modes are mutually exclusive.
-
-| Market | Meaning of `date` | Maximum range |
-|---|---|---|
-| China futures | Exchange trading day, including the night session assigned to that day | Up to 365 calendar days between dates in Beijing time (UTC+8) |
-| US futures | Trading session end date, even if the session began the previous day | Up to 365 × 24 hours of elapsed time |
-
-Both endpoints are inclusive. The end must be later than the start. Historical results are in ascending order by execution time, with a default limit of 1,000 trades and a maximum of 10,000.
-
-### China Futures
-
-If more than `limit` trades match, the API keeps the most recent `limit` trades in the requested period. This request retrieves the last trade for the main continuous contract `TL8888` on the December 11, 2026 trading day.
+Omit the date and time parameters. This example retrieves the three most recent trades for `700.HK`.
 
 ```bash
 curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/trades?symbol=TL8888&type=futures&date=20261211&limit=1"
+  "https://api.tickdb.ai/v1/market/trades?symbol=700.HK&limit=3"
 ```
 
-This trade excerpt shows a quantity of 2 lots. The timestamp is in Unix milliseconds with one-second precision. Multiple trades can share the same timestamp.
+For each entry in `data.trades`, read the execution price from `price`, the size from `quantity` and the trade time from `timestamp`.
 
-```json
-{
-  "price": "119.49",
-  "quantity": "2",
-  "side": "buy",
-  "timestamp": 1796973299000,
-  "time_precision": "second"
-}
-```
+## Get Historical Trades
 
-Query the `AU8888` night session from 21:00 to 21:01 Beijing time on December 10, 2026. This minute belongs to the December 11 trading day.
+The following markets support historical queries by date or time range.
+
+| Market (`type`) | Meaning of `date` | Maximum range | If more than `limit` match |
+|---|---|---|---|
+| US Options (`options`) | Trade date | 365 calendar days apart | Earliest trades |
+| China futures (`futures`) | Trading day, including its night session | 365 calendar days apart in Beijing time | Latest trades |
+| US futures (`futures`) | Session end date | 365 × 24 hours | Latest trades |
+
+### Query by Date
+
+Get the first three trades for `SPY261222C00725000` on December 22, 2026.
 
 ```bash
 curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/trades?symbol=AU8888&type=futures&start_time=1796907600000&end_time=1796907660000&limit=20"
+  "https://api.tickdb.ai/v1/market/trades?symbol=SPY261222C00725000&type=options&date=20261222&limit=3"
 ```
 
-### US Futures
+### Query by Time Range
 
-Query `ESZ6` by trading session end date.
-
-```bash
-curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&date=20261204&limit=10"
-```
-
-Query `ESZ6` by time range using RFC 3339 timestamps.
-
-```bash
-curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&start_time=2026-12-04T14%3A30%3A07Z&end_time=2026-12-04T14%3A31%3A07Z&limit=25"
-```
-
-The same range expressed in Unix milliseconds.
+Get the last 25 trades for `ESZ6` between 14:30:07 and 14:31:07 UTC on December 4, 2026.
 
 ```bash
 curl -H "X-API-Key: <YOUR_API_KEY>" \
   "https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&start_time=1796394607000&end_time=1796394667000&limit=25"
-```
-
-Excerpt from the first trade object returned by the time-range request above.
-
-```json
-{
-  "price": "7357.75",
-  "quantity": "1",
-  "timestamp": 1796394607000
-}
 ```
 
 ## Response Fields
@@ -132,15 +87,16 @@ Excerpt from the first trade object returned by the time-range request above.
 |-------|-------------|
 | symbol | Trading symbol |
 | type | Product type |
-| trades | Historical trades for China and US futures are sorted by execution time in ascending order. A period with no trades returns HTTP 200 with `data.trades` set to `[]`. |
-| └─ id | Trade ID |
+| trades | List of trades. Historical results are chronological. A period with no trades returns HTTP 200 and an empty array (`[]`). |
+| └─ id | Trade identifier. Read it as a string. |
 | └─ price | Trade execution price |
-| └─ quantity | Trade quantity. Historical China futures trades use lots. |
-| └─ side | Optional trade direction, `buy`, `sell` or `neutral`. Historical China futures trades use `unknown` when direction is unavailable. US futures omit this field. |
-| └─ timestamp | Trade execution time (milliseconds, UTC) |
+| └─ quantity | Trade quantity. US options use contracts. Historical China futures trades use lots. |
+| └─ side | Optional trade direction, `buy`, `sell` or `neutral`. Historical China futures trades use `unknown` when direction is unavailable. |
+| └─ trade_session | Optional. US extended trading session, one of `pre_market`, `post_market`, or `overnight`. |
+| └─ timestamp | Trade time in Unix milliseconds (UTC). Multiple trades can share a millisecond, so a timestamp alone cannot identify duplicates. |
 | └─&nbsp;time_precision | Historical China futures trades return `second`, indicating one-second timestamp precision. |
-| └─&nbsp;open_interest_change | Change in open interest, returned when data is available for the applicable futures market. |
-| └─&nbsp;position_effect | Position effect, returned when data is available for the applicable futures market. See values below. |
+| └─&nbsp;open_interest_change | Change in open interest for supported futures markets |
+| └─&nbsp;position_effect | Position effect for supported futures markets. See the values below. |
 
 ### `position_effect` Values
 

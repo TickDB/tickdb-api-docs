@@ -2,8 +2,8 @@
   "asyncapi": "3.0.0",
   "info": {
     "title": "TickDB WebSocket 介面",
-    "version": "1.0.3",
-    "description": "統一即時行情 WebSocket 介面，支援外匯、指數、美股、港股、A 股、期貨和加密貨幣。",
+    "version": "1.0.4",
+    "description": "透過 WebSocket 訂閱多個市場的即時行情、盤口深度和逐筆成交。",
     "contact": {
       "email": "support@tickdb.ai"
     }
@@ -62,14 +62,20 @@
                 {
                   "type": "string"
                 }
-              ]
+              ],
+              "not": {
+                "enum": [
+                  0,
+                  "0"
+                ]
+              }
             },
             "message": {
               "type": "string",
               "description": "錯誤說明。"
             },
             "data": {
-              "description": "可選的錯誤上下文。",
+              "description": "訂閱失敗時，retryable 表示能否重試，retryable_symbols 列出可重試的代碼，retry_after 為重試前需等待的秒數。",
               "oneOf": [
                 {
                   "type": "null"
@@ -91,6 +97,67 @@
             "message"
           ]
         }
+      }
+    },
+    "schemas": {
+      "SubscriptionAcknowledgement": {
+        "type": "object",
+        "properties": {
+          "cmd": {
+            "type": "string",
+            "enum": [
+              "subscribe",
+              "unsubscribe"
+            ]
+          },
+          "code": {
+            "type": "integer",
+            "const": 0
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "channel": {
+                "type": "string",
+                "enum": [
+                  "ticker",
+                  "depth",
+                  "trade"
+                ]
+              },
+              "symbols": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "訂閱成功或已取消訂閱的產品代碼。"
+              },
+              "failed_symbols": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "部分訂閱成功時，列出訂閱失敗的代碼。"
+              }
+            },
+            "required": [
+              "channel",
+              "symbols"
+            ]
+          }
+        },
+        "required": [
+          "cmd",
+          "code",
+          "message",
+          "data"
+        ]
       }
     }
   },
@@ -508,19 +575,6 @@
           "contentType": "application/json",
           "examples": [
             {
-              "name": "subscribe-us-futures",
-              "payload": {
-                "cmd": "subscribe",
-                "data": {
-                  "channel": "ticker",
-                  "symbols": [
-                    "ESH7"
-                  ],
-                  "type": "futures"
-                }
-              }
-            },
-            {
               "name": "subscribe",
               "payload": {
                 "cmd": "subscribe",
@@ -546,15 +600,28 @@
               }
             },
             {
-              "name": "unsubscribe-us-futures",
+              "name": "subscribe-us-options",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "NVDA270104C00132000"
+                  ],
+                  "type": "options"
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options",
               "payload": {
                 "cmd": "unsubscribe",
                 "data": {
                   "channel": "ticker",
                   "symbols": [
-                    "ESH7"
+                    "NVDA270104C00132000"
                   ],
-                  "type": "futures"
+                  "type": "options"
                 }
               }
             }
@@ -591,14 +658,31 @@
                       "type": "string"
                     },
                     "examples": [
-                      "AAPL.US",
-                      "700.HK",
-                      "EURUSD",
-                      "XAUUSD",
-                      "BTCUSDT",
-                      "IC2606"
+                      [
+                        "AAPL.US",
+                        "BTCUSDT"
+                      ],
+                      [
+                        "700.HK"
+                      ],
+                      [
+                        "600519.SH"
+                      ],
+                      [
+                        "EURUSD",
+                        "XAUUSD"
+                      ],
+                      [
+                        "SPX"
+                      ],
+                      [
+                        "AP8888"
+                      ],
+                      [
+                        "ESH7"
+                      ]
                     ],
-                    "description": "要訂閱或取消訂閱的代碼列表。美國期貨合約有到期日。換月時請用新代碼訂閱，用舊代碼取消訂閱原合約。"
+                    "description": "訂閱或取消訂閱的產品代碼。"
                   },
                   "type": {
                     "type": "string",
@@ -607,9 +691,10 @@
                       "indices",
                       "crypto",
                       "forex",
-                      "futures"
+                      "futures",
+                      "options"
                     ],
-                    "description": "標的類型，可選；代碼無歧義時可不傳。若返回 AMBIGUOUS_SYMBOL 錯誤，請依提示指定類型。"
+                    "description": "適用於本次請求中的所有代碼。混合訂閱不同產品類型時請省略。"
                   }
                 },
                 "required": [
@@ -631,6 +716,23 @@
           "contentType": "application/json",
           "examples": [
             {
+              "name": "crypto",
+              "payload": {
+                "cmd": "ticker",
+                "data": {
+                  "symbol": "BTCUSDT",
+                  "type": "crypto",
+                  "last_price": "70480.57000000",
+                  "volume_24h": "23737.52989000",
+                  "high_24h": "71321.00000000",
+                  "low_24h": "69205.91000000",
+                  "price_change_24h": "-362.06000000",
+                  "price_change_percent_24h": "-0.511",
+                  "timestamp": 1773335135026
+                }
+              }
+            },
+            {
               "name": "us-futures",
               "payload": {
                 "cmd": "ticker",
@@ -645,18 +747,23 @@
               }
             },
             {
+              "name": "us-options",
               "payload": {
                 "cmd": "ticker",
                 "data": {
-                  "symbol": "BTCUSDT",
-                  "type": "crypto",
-                  "last_price": "70480.57000000",
-                  "volume_24h": "23737.52989000",
-                  "high_24h": "71321.00000000",
-                  "low_24h": "69205.91000000",
-                  "price_change_24h": "-362.06000000",
-                  "price_change_percent_24h": "-0.511",
-                  "timestamp": 1773335135026
+                  "symbol": "NVDA270104C00132000",
+                  "type": "options",
+                  "last_price": "0.83",
+                  "open": "0.9",
+                  "prev_close": "1",
+                  "bid_price": "0.84",
+                  "ask_price": "0.85",
+                  "volume_24h": "125",
+                  "high_24h": "1.05",
+                  "low_24h": "0.8",
+                  "price_change_24h": "-0.17",
+                  "timestamp": 1798133634077,
+                  "price_change_percent_24h": "-17.00"
                 }
               }
             }
@@ -681,7 +788,7 @@
                   },
                   "name": {
                     "type": "string",
-                    "description": "產品名稱；有數據時返回。"
+                    "description": "產品名稱。"
                   },
                   "type": {
                     "type": "string",
@@ -690,13 +797,14 @@
                       "indices",
                       "crypto",
                       "forex",
-                      "futures"
+                      "futures",
+                      "options"
                     ],
                     "description": "標的類型。"
                   },
                   "category": {
                     "type": "string",
-                    "description": "產品細分類別；有數據時返回。"
+                    "description": "產品細分類別。"
                   },
                   "last_price": {
                     "type": "string",
@@ -705,31 +813,31 @@
                   },
                   "open": {
                     "type": "string",
-                    "description": "開盤價；有數據時返回。"
+                    "description": "開盤價。"
                   },
                   "prev_close": {
                     "type": "string",
-                    "description": "昨收價或參考價；有數據時返回。"
+                    "description": "昨收價或參考價。"
                   },
                   "bid_price": {
                     "type": "string",
-                    "description": "最優買價；有數據時返回。"
+                    "description": "最優買價。"
                   },
                   "ask_price": {
                     "type": "string",
-                    "description": "最優賣價；有數據時返回。"
+                    "description": "最優賣價。"
                   },
                   "spread": {
                     "type": "string",
-                    "description": "外匯或貴金屬的買賣價差；有數據時返回。"
+                    "description": "外匯或貴金屬的買賣價差。"
                   },
                   "volume_24h": {
                     "type": "string",
-                    "description": "成交量；加密貨幣通常為滾動 24 小時，股票和期貨通常為當日或目前交易時段。"
+                    "description": "加密貨幣通常回傳滾動 24 小時成交量，股票、期權和期貨通常回傳當日或目前交易時段成交量。"
                   },
                   "quote_volume_24h": {
                     "type": "string",
-                    "description": "與 volume_24h 相同統計區間內的成交額；有數據時返回。"
+                    "description": "與 volume_24h 相同統計區間內的成交額。"
                   },
                   "high_24h": {
                     "type": "string",
@@ -741,11 +849,11 @@
                   },
                   "price_change_24h": {
                     "type": "string",
-                    "description": "相同統計區間內的價格變化；有數據時返回。"
+                    "description": "相同統計區間內的價格變化。"
                   },
                   "price_change_percent_24h": {
                     "type": "string",
-                    "description": "價格變化百分比；有數據時返回。"
+                    "description": "價格變化百分比。"
                   },
                   "trade_session": {
                     "type": "string",
@@ -754,28 +862,28 @@
                       "post_market",
                       "overnight"
                     ],
-                    "description": "美股延長交易時段；適用時返回。"
+                    "description": "美股延長交易時段。"
                   },
                   "quote_volume": {
                     "type": "string",
-                    "description": "目前延長交易時段的成交額；有數據時返回。"
+                    "description": "目前延長交易時段的成交額。"
                   },
                   "pre_market_quote": {
                     "type": "object",
-                    "description": "盤前行情；有數據時返回。"
+                    "description": "盤前行情。"
                   },
                   "post_market_quote": {
                     "type": "object",
-                    "description": "盤後行情；有數據時返回。"
+                    "description": "盤後行情。"
                   },
                   "overnight_quote": {
                     "type": "object",
-                    "description": "夜盤行情；有數據時返回。"
+                    "description": "夜盤行情。"
                   },
                   "timestamp": {
                     "type": "integer",
                     "example": 1703123456789,
-                    "description": "Unix 時間戳，單位為毫秒。美國期貨使用最後成交時間，買一或賣一變動時該時間戳可能維持不變。"
+                    "description": "Unix 毫秒時間戳。買賣報價變動時，時間戳可能不變。"
                   }
                 },
                 "required": [
@@ -790,12 +898,80 @@
               "data"
             ]
           }
+        },
+        "subscriptionAck": {
+          "name": "TickerSubscriptionAcknowledgement",
+          "title": "訂閱與取消訂閱回執",
+          "summary": "確認本次訂閱或取消訂閱的頻道和產品代碼。",
+          "contentType": "application/json",
+          "examples": [
+            {
+              "name": "subscribe-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "AAPL.US",
+                    "BTCUSDT"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "AAPL.US"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "subscribe-us-options-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "NVDA270104C00132000"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "ticker",
+                  "symbols": [
+                    "NVDA270104C00132000"
+                  ]
+                }
+              }
+            }
+          ],
+          "payload": {
+            "$ref": "#/components/schemas/SubscriptionAcknowledgement"
+          }
         }
       }
     },
     "depth": {
       "address": "/v1/realtime",
-      "description": "訂閱即時盤口深度。每檔包含價格和數量。美國期貨買賣各最多一檔。",
+      "description": "訂閱買賣盤各檔的即時報價和數量。",
       "messages": {
         "errorResponse": {
           "$ref": "#/components/messages/errorResponse"
@@ -806,19 +982,6 @@
           "summary": "訂閱或取消訂閱即時盤口深度。",
           "contentType": "application/json",
           "examples": [
-            {
-              "name": "subscribe-us-futures",
-              "payload": {
-                "cmd": "subscribe",
-                "data": {
-                  "channel": "depth",
-                  "symbols": [
-                    "ESH7"
-                  ],
-                  "type": "futures"
-                }
-              }
-            },
             {
               "name": "subscribe",
               "payload": {
@@ -845,15 +1008,28 @@
               }
             },
             {
-              "name": "unsubscribe-us-futures",
+              "name": "subscribe-us-options",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "NVDA270104C00132000"
+                  ],
+                  "type": "options"
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options",
               "payload": {
                 "cmd": "unsubscribe",
                 "data": {
                   "channel": "depth",
                   "symbols": [
-                    "ESH7"
+                    "NVDA270104C00132000"
                   ],
-                  "type": "futures"
+                  "type": "options"
                 }
               }
             }
@@ -890,14 +1066,24 @@
                       "type": "string"
                     },
                     "examples": [
-                      "AAPL.US",
-                      "700.HK",
-                      "EURUSD",
-                      "XAUUSD",
-                      "BTCUSDT",
-                      "IC2606"
+                      [
+                        "AAPL.US",
+                        "BTCUSDT"
+                      ],
+                      [
+                        "700.HK"
+                      ],
+                      [
+                        "600519.SH"
+                      ],
+                      [
+                        "AP8888"
+                      ],
+                      [
+                        "ESH7"
+                      ]
                     ],
-                    "description": "要訂閱或取消訂閱的代碼列表。美國期貨合約有到期日。換月時請用新代碼訂閱，用舊代碼取消訂閱原合約。"
+                    "description": "訂閱或取消訂閱的產品代碼。"
                   },
                   "type": {
                     "type": "string",
@@ -906,9 +1092,10 @@
                       "indices",
                       "crypto",
                       "forex",
-                      "futures"
+                      "futures",
+                      "options"
                     ],
-                    "description": "標的類型，可選；代碼無歧義時可不傳。若返回 AMBIGUOUS_SYMBOL 錯誤，請依提示指定類型。"
+                    "description": "適用於本次請求中的所有代碼。混合訂閱不同產品類型時請省略。"
                   }
                 },
                 "required": [
@@ -930,29 +1117,7 @@
           "contentType": "application/json",
           "examples": [
             {
-              "name": "us-futures",
-              "payload": {
-                "cmd": "depth",
-                "data": {
-                  "symbol": "ESH7",
-                  "type": "futures",
-                  "bids": [
-                    [
-                      "7490",
-                      "1"
-                    ]
-                  ],
-                  "asks": [
-                    [
-                      "7490.75",
-                      "3"
-                    ]
-                  ],
-                  "timestamp": 1798136100064
-                }
-              }
-            },
-            {
+              "name": "crypto",
               "payload": {
                 "cmd": "depth",
                 "data": {
@@ -978,6 +1143,52 @@
                     ]
                   ],
                   "timestamp": 1703123456789
+                }
+              }
+            },
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "depth",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "bids": [
+                    [
+                      "7490",
+                      "1"
+                    ]
+                  ],
+                  "asks": [
+                    [
+                      "7490.75",
+                      "3"
+                    ]
+                  ],
+                  "timestamp": 1798136100064
+                }
+              }
+            },
+            {
+              "name": "us-options",
+              "payload": {
+                "cmd": "depth",
+                "data": {
+                  "symbol": "NVDA270104C00132000",
+                  "type": "options",
+                  "timestamp": 1798135199507,
+                  "bids": [
+                    [
+                      "0.84",
+                      "1"
+                    ]
+                  ],
+                  "asks": [
+                    [
+                      "0.85",
+                      "2"
+                    ]
+                  ]
                 }
               }
             }
@@ -1007,7 +1218,8 @@
                       "indices",
                       "crypto",
                       "forex",
-                      "futures"
+                      "futures",
+                      "options"
                     ],
                     "description": "標的類型。"
                   },
@@ -1031,7 +1243,7 @@
                         "0.250"
                       ]
                     ],
-                    "description": "買盤檔位，每項為 [價格, 數量]。美國期貨最多回傳一檔買價。"
+                    "description": "買盤檔位，每檔為 [價格, 數量]。"
                   },
                   "asks": {
                     "type": "array",
@@ -1053,12 +1265,12 @@
                         "0.320"
                       ]
                     ],
-                    "description": "賣盤檔位，每項為 [價格, 數量]。美國期貨最多回傳一檔賣價。"
+                    "description": "賣盤檔位，每檔為 [價格, 數量]。"
                   },
                   "timestamp": {
                     "type": "integer",
                     "example": 1703123456789,
-                    "description": "Unix 時間戳，單位為毫秒。"
+                    "description": "盤口更新時間，Unix 毫秒時間戳。"
                   }
                 },
                 "required": [
@@ -1066,13 +1278,101 @@
                   "bids",
                   "asks",
                   "timestamp"
-                ]
+                ],
+                "if": {
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "options"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "bids": {
+                      "maxItems": 1
+                    },
+                    "asks": {
+                      "maxItems": 1
+                    }
+                  }
+                }
               }
             },
             "required": [
               "cmd",
               "data"
             ]
+          }
+        },
+        "subscriptionAck": {
+          "name": "DepthSubscriptionAcknowledgement",
+          "title": "訂閱與取消訂閱回執",
+          "summary": "確認本次訂閱或取消訂閱的頻道和產品代碼。",
+          "contentType": "application/json",
+          "examples": [
+            {
+              "name": "subscribe-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "AAPL.US",
+                    "BTCUSDT"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "AAPL.US"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "subscribe-us-options-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "NVDA270104C00132000"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "depth",
+                  "symbols": [
+                    "NVDA270104C00132000"
+                  ]
+                }
+              }
+            }
+          ],
+          "payload": {
+            "$ref": "#/components/schemas/SubscriptionAcknowledgement"
           }
         }
       }
@@ -1090,19 +1390,6 @@
           "summary": "訂閱或取消訂閱即時成交記錄。",
           "contentType": "application/json",
           "examples": [
-            {
-              "name": "subscribe-us-futures",
-              "payload": {
-                "cmd": "subscribe",
-                "data": {
-                  "channel": "trade",
-                  "symbols": [
-                    "ESH7"
-                  ],
-                  "type": "futures"
-                }
-              }
-            },
             {
               "name": "subscribe",
               "payload": {
@@ -1123,21 +1410,34 @@
                 "data": {
                   "channel": "trade",
                   "symbols": [
-                    "700.HK"
+                    "BTCUSDT"
                   ]
                 }
               }
             },
             {
-              "name": "unsubscribe-us-futures",
+              "name": "subscribe-us-options",
+              "payload": {
+                "cmd": "subscribe",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "NVDA270104C00132000"
+                  ],
+                  "type": "options"
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options",
               "payload": {
                 "cmd": "unsubscribe",
                 "data": {
                   "channel": "trade",
                   "symbols": [
-                    "ESH7"
+                    "NVDA270104C00132000"
                   ],
-                  "type": "futures"
+                  "type": "options"
                 }
               }
             }
@@ -1174,14 +1474,24 @@
                       "type": "string"
                     },
                     "examples": [
-                      "AAPL.US",
-                      "700.HK",
-                      "EURUSD",
-                      "XAUUSD",
-                      "BTCUSDT",
-                      "IC2606"
+                      [
+                        "700.HK",
+                        "BTCUSDT"
+                      ],
+                      [
+                        "AAPL.US"
+                      ],
+                      [
+                        "600519.SH"
+                      ],
+                      [
+                        "AP8888"
+                      ],
+                      [
+                        "ESH7"
+                      ]
                     ],
-                    "description": "要訂閱或取消訂閱的代碼列表。美國期貨合約有到期日。換月時請用新代碼訂閱，用舊代碼取消訂閱原合約。"
+                    "description": "訂閱或取消訂閱的產品代碼。"
                   },
                   "type": {
                     "type": "string",
@@ -1190,9 +1500,10 @@
                       "indices",
                       "crypto",
                       "forex",
-                      "futures"
+                      "futures",
+                      "options"
                     ],
-                    "description": "標的類型，可選；代碼無歧義時可不傳。若返回 AMBIGUOUS_SYMBOL 錯誤，請依提示指定類型。"
+                    "description": "適用於本次請求中的所有代碼。混合訂閱不同產品類型時請省略。"
                   }
                 },
                 "required": [
@@ -1213,24 +1524,6 @@
           "summary": "即時推送的成交記錄數據。",
           "contentType": "application/json",
           "examples": [
-            {
-              "name": "us-futures",
-              "payload": {
-                "cmd": "trade",
-                "data": {
-                  "symbol": "ESH7",
-                  "type": "futures",
-                  "trades": [
-                    {
-                      "id": "example-trade-id",
-                      "price": "7490.25",
-                      "quantity": "3",
-                      "timestamp": 1798136099535
-                    }
-                  ]
-                }
-              }
-            },
             {
               "name": "trade-array",
               "payload": {
@@ -1261,6 +1554,42 @@
                   "quantity": "7",
                   "side": "sell",
                   "timestamp": 1789958062000
+                }
+              }
+            },
+            {
+              "name": "us-futures",
+              "payload": {
+                "cmd": "trade",
+                "data": {
+                  "symbol": "ESH7",
+                  "type": "futures",
+                  "trades": [
+                    {
+                      "id": "example-trade-id",
+                      "price": "7490.25",
+                      "quantity": "3",
+                      "timestamp": 1798136099535
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "us-options",
+              "payload": {
+                "cmd": "trade",
+                "data": {
+                  "symbol": "NVDA270104C00132000",
+                  "type": "options",
+                  "trades": [
+                    {
+                      "id": "example-trade-id",
+                      "price": "0.83",
+                      "quantity": "3",
+                      "timestamp": 1798133634077
+                    }
+                  ]
                 }
               }
             }
@@ -1321,6 +1650,15 @@
                               ],
                               "description": "成交方向，有數據時回傳。"
                             },
+                            "trade_session": {
+                              "type": "string",
+                              "enum": [
+                                "pre_market",
+                                "post_market",
+                                "overnight"
+                              ],
+                              "description": "美股延長交易時段。"
+                            },
                             "timestamp": {
                               "type": "integer",
                               "description": "Unix 時間戳，單位為毫秒。"
@@ -1352,14 +1690,17 @@
                       },
                       "type": {
                         "type": "string",
-                        "const": "futures",
-                        "description": "標的類型。"
+                        "description": "標的類型。",
+                        "enum": [
+                          "futures",
+                          "options"
+                        ]
                       },
                       "trades": {
                         "type": "array",
                         "minItems": 1,
                         "maxItems": 1,
-                        "description": "每則美國期貨更新的 data.trades 含一筆成交，成交物件省略 side。",
+                        "description": "每則訊息的成交陣列包含一筆成交。",
                         "items": {
                           "type": "object",
                           "additionalProperties": false,
@@ -1479,6 +1820,74 @@
               "cmd",
               "data"
             ]
+          }
+        },
+        "subscriptionAck": {
+          "name": "TradeSubscriptionAcknowledgement",
+          "title": "訂閱與取消訂閱回執",
+          "summary": "確認本次訂閱或取消訂閱的頻道和產品代碼。",
+          "contentType": "application/json",
+          "examples": [
+            {
+              "name": "subscribe-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "700.HK",
+                    "BTCUSDT"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "BTCUSDT"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "subscribe-us-options-ack",
+              "payload": {
+                "cmd": "subscribe",
+                "code": 0,
+                "message": "Subscribed successfully",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "NVDA270104C00132000"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "unsubscribe-us-options-ack",
+              "payload": {
+                "cmd": "unsubscribe",
+                "code": 0,
+                "message": "Unsubscribed successfully",
+                "data": {
+                  "channel": "trade",
+                  "symbols": [
+                    "NVDA270104C00132000"
+                  ]
+                }
+              }
+            }
+          ],
+          "payload": {
+            "$ref": "#/components/schemas/SubscriptionAcknowledgement"
           }
         }
       }
@@ -1664,6 +2073,12 @@
       "messages": [
         {
           "$ref": "#/channels/ticker/messages/tickerData"
+        },
+        {
+          "$ref": "#/channels/ticker/messages/subscriptionAck"
+        },
+        {
+          "$ref": "#/channels/ticker/messages/errorResponse"
         }
       ]
     },
@@ -1686,6 +2101,12 @@
       "messages": [
         {
           "$ref": "#/channels/depth/messages/depthData"
+        },
+        {
+          "$ref": "#/channels/depth/messages/subscriptionAck"
+        },
+        {
+          "$ref": "#/channels/depth/messages/errorResponse"
         }
       ]
     },
@@ -1708,6 +2129,12 @@
       "messages": [
         {
           "$ref": "#/channels/trade/messages/tradeData"
+        },
+        {
+          "$ref": "#/channels/trade/messages/subscriptionAck"
+        },
+        {
+          "$ref": "#/channels/trade/messages/errorResponse"
         }
       ]
     },

@@ -1,5 +1,5 @@
 ---
-title: 美股全量行情快照（REST）
+title: 美股全量行情
 description: 獲取美股市場當前全量行情快照。
 openapi: "openapi.zh-Hant.yaml GET /v1/market/ticker/us-stock"
 contextual:
@@ -109,3 +109,8 @@ request.on("error", console.error);
 | └─ price_change_24h | 相對昨收的價格變化；數據不可用時不返回。 |
 | └─ price_change_percent_24h | 相對昨收的價格變化百分比；數據不可用時不返回。 |
 | └─ timestamp | Unix 時間戳，單位為毫秒。 |
+| └─ pre_market_quote | 盤前行情。 |
+| └─ post_market_quote | 盤後行情。 |
+| └─ overnight_quote | 夜盤行情。 |
+
+盤前、盤後和夜盤行情的欄位說明見[行情快照](./api_ticker)。

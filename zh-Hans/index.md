@@ -1,6 +1,6 @@
 ---
 title: TickDB 文档
-description: 统一实时行情数据 API，支持外汇、指数、美股、港股、A 股、期货和加密货币。
+description: 统一实时行情数据 API，支持外汇、指数、美股、港股、A 股、期权、期货和加密货币。
 ---
 
 欢迎使用 **TickDB 在线文档**。
@@ -13,7 +13,7 @@ TickDB 是一个**面向开发者的统一实时行情数据 API**，通过单�
 
 TickDB 专为需要**可靠、低延迟、可长期依赖**行情数据的开发者而构建。
 
-通过 **一次接入（one connection）**，即可无缝访问外汇、贵金属、指数、美股、港股、A 股、期货和加密货币等多个市场的行情数据。
+通过 **一次接入（one connection）**，即可无缝访问外汇、贵金属、指数、美股、港股、A 股、期权、期货和加密货币等多个市场的行情数据。
 
 TickDB 支持多种数据形式，包括 **tick 级成交数据、盘口深度（Order Book）、K 线（Candlestick）和全量市场行情**，并提供 **财务与基本面数据、财经日历和市场资讯**。可通过 **REST API 与 WebSocket** 接入，适用于量化交易、实时行情系统、基本面研究、交易平台与数据分析等场景。
 
@@ -31,7 +31,7 @@ TickDB 支持多种数据形式，包括 **tick 级成交数据、盘口深度�
   覆盖A股、港股和美股；单次 REST 请求即可获取指定市场的完整行情快照，一次 WebSocket 订阅即可持续接收该市场全部标的的实时行情更新
 
 - **多市场支持**  
-  外汇、贵金属、指数、美股、港股、A 股、期货、加密货币
+  外汇、贵金属、指数、美股、港股、A 股、期权、期货、加密货币
 
 - **财务与基本面**
   提供公司资料、财务报表、估值、行业、分红和股东持仓等数据
@@ -157,12 +157,18 @@ tickdb ticker BTCUSDT,XAUUSD,AAPL.US
 
 ### 通用行情接口
 
-- [可用交易品种](./rest/api_symbols) - 查询支持的交易品种
-- [行情快照](./rest/api_ticker) - 实时行情快照
-- [K 线查询](./rest/api_kline) - 按周期和时间范围查询 K 线数据
-- [实时 K 线](./rest/api_kline_latest) - 查询各标的的最新 K 线
-- [盘口深度](./rest/api_depth) - 实时买卖盘口数据
-- [逐笔成交](./rest/api_trades) - 最近逐笔及中国期货、美国期货历史逐笔
+- [产品查询](./rest/api_symbols) - 按市场和产品类型查找产品代码
+- [行情快照](./rest/api_ticker) - 查询一个或多个产品的最新行情
+- [K 线查询](./rest/api_kline) - 按周期和时间范围查询单个产品的 K 线
+- [实时 K 线](./rest/api_kline_latest) - 获取一个或多个产品在指定周期的最新一根 K 线
+- [盘口深度](./rest/api_depth) - 查看各档买卖报价和挂单数量
+- [逐笔成交](./rest/api_trades) - 查询最近成交，部分市场支持查询历史成交
+
+### 期权接口
+
+- [期权合约目录](./rest/api_options_contracts) - 按标的、到期日和行权价查找合约代码
+- [期权快照](./rest/api_options_snapshot) - 按完整合约代码查询报价、成交、Greeks 和隐含波动率
+- [整链快照](./rest/api_options_chain) - 查询同一标的下所有可用合约的行情快照
 
 ### 股票市场接口
 
@@ -195,16 +201,20 @@ tickdb ticker BTCUSDT,XAUUSD,AAPL.US
 
 ### 其他接口
 
-- [API Key 管理](./rest/api_key_status) - 查看账户下各 Key 的套餐和有效期
-- [WebSocket 订阅查询](./rest/api_connection_subscriptions) - 按连接查看当前 Key 订阅的标的、频道和状态
+- [密钥管理](./rest/api_key_status) - 查看账户下各密钥的套餐、状态和有效期
+- [订阅查询](./rest/api_connection_subscriptions) - 按 WebSocket 连接查看当前 API Key 订阅的标的、频道和状态
 
 ## WebSocket 文档
 
 ### 最佳实践
-[WebSocket 连接、压缩、心跳与断线重连](./websocket/websocket_quickstart)
+
+通过[连接与订阅示例](./websocket/websocket_quickstart)了解如何订阅行情、检测心跳，以及在断线后自动重连和恢复订阅。
 
 ### Playground
-直接在七个频道页面查看订阅方式与消息格式，包括 [A 股](./websocket/ticker_cn_stock)、[港股](./websocket/ticker_hk_stock)、[美股](./websocket/ticker_us_stock)全量行情及 [ticker](./websocket/ticker)、[depth](./websocket/depth)、[trade](./websocket/trade)、[ping](./websocket/ping)。
+
+- 按产品订阅[实时行情](./websocket/ticker)、[盘口深度](./websocket/depth)和[逐笔成交](./websocket/trade)
+- 通过[心跳检测](./websocket/ping)检查连接状态
+- 按市场订阅 [A 股](./websocket/ticker_cn_stock)、[港股](./websocket/ticker_hk_stock)和[美股](./websocket/ticker_us_stock)全量行情
 
 ## 参考
 
@@ -213,4 +223,4 @@ tickdb ticker BTCUSDT,XAUUSD,AAPL.US
 
 ---
 
-**文档版本**: v1.0.3
+**文档版本**: v1.0.4

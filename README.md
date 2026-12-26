@@ -1,6 +1,6 @@
 # TickDB API 文档
 
-TickDB API 文档仓库，涵盖实时与历史行情、A 股／港股／美股全量行情、财务与基本面、财经日历和市场资讯。支持 **REST API 与 WebSocket**，覆盖外汇、贵金属、指数、美股、港股、A 股、期货和加密货币。
+TickDB API 文档仓库，涵盖实时与历史行情、A 股／港股／美股全量行情、财务与基本面、财经日历和市场资讯。支持 **REST API 与 WebSocket**，覆盖外汇、贵金属、指数、美股、港股、A 股、期权、期货和加密货币。
 
 🌐 **官网**：https://tickdb.ai  
 📘 **在线文档**：https://docs.tickdb.ai  
@@ -45,7 +45,7 @@ npm run dev
 ```
 ├── docs.json              # Mintlify 配置文件
 ├── openapi.base.yaml      # REST 接口契约源文件
-├── openapi.yaml           # 简体中文 REST 规范（OpenAPI 3.0）
+├── openapi.yaml           # 简体中文 REST 规范（OpenAPI 3.1）
 ├── openapi.zh-Hant.yaml   # 繁体中文 REST 规范
 ├── openapi.en.yaml        # 英文 REST 规范
 ├── asyncapi.base.json     # WebSocket 协议契约源文件
@@ -93,7 +93,7 @@ Mintlify 的主配置文件，包含：
 
 `openapi.base.yaml` 和 `asyncapi.base.json` 分别是 REST 与 WebSocket 的接口契约源文件。三种语言的规范文件由脚本生成；页面通过各自语言的规范提供 Try It 或 WebSocket Playground。
 
-REST 文档包括通用行情、股票市场、全量行情、财务与基本面、财经日历、市场资讯及 API Key 查询。WebSocket 文档包括 `ticker`、`depth`、`trade`、`ping` 和 A 股、港股、美股全量行情订阅。
+REST 文档包括通用行情接口、期权接口、股票市场接口、全量行情、财务与基本面、财经日历、市场资讯及 API Key 查询。WebSocket 文档包括 `ticker`、`depth`、`trade`、`ping` 和 A 股、港股、美股全量行情订阅。
 
 `docs.json` 管理三语导航；接口的说明、示例及支持市场以对应语言的页面为准。
 
@@ -102,7 +102,8 @@ REST 文档包括通用行情、股票市场、全量行情、财务与基本面
 - ✅ **多语言支持**：英文、简体中文、繁体中文
 - ✅ **交互式 REST API**：支持 API Key 输入的 Try-It 测试
 - ✅ **WebSocket Playground**：基于 AsyncAPI 自动生成
-- ✅ **多市场示例**：外汇、贵金属、指数、美股、港股、A 股、期货、加密货币
+- ✅ **多市场示例**：外汇、贵金属、指数、美股、港股、A 股、期权、期货、加密货币
+- ✅ **期权**支持查询[期权合约目录](zh-Hans/rest/api_options_contracts.md)、[期权快照](zh-Hans/rest/api_options_snapshot.md)和[整链快照](zh-Hans/rest/api_options_chain.md)，以及[按合约订阅行情](zh-Hans/websocket/websocket_quickstart.md#美股期权订阅)
 - ✅ **美国期货**覆盖 CME、CBOT、NYMEX 和 COMEX，提供[合约查询](zh-Hans/rest/api_symbols.md)及按合约订阅的 [WebSocket 行情](zh-Hans/websocket/websocket_quickstart.md)
 - ✅ **[期货历史逐笔](zh-Hans/rest/api_trades.md)** 支持按日期或时间范围查询中国期货和美国期货
 - ✅ **全量行情**：单次 REST 请求获取指定股票市场的行情快照；一次 WebSocket 订阅持续接收该市场全部标的的实时更新

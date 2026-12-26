@@ -3,11 +3,14 @@ title: 更新日志
 description: TickDB API 文档版本更新记录
 ---
 
-## 美国期货（2026-12）
+## v1.0.4 (2026-12-27)
 
-- 上线美国期货[合约目录](./rest/api_symbols)，首批覆盖 CME、CBOT、NYMEX 和 COMEX 的 48,595 个合约，涵盖 10 个产品类别。
-- REST API 支持美国期货行情快照、盘口深度、历史 K 线、最新 K 线以及[最近和历史逐笔成交](./rest/api_trades)。
-- WebSocket 支持按美国期货合约订阅 [ticker](./websocket/ticker)、[depth](./websocket/depth) 和 [trade](./websocket/trade)。
+### 新增功能
+
+- 现有通用行情 REST API 和 WebSocket 频道均已支持美国期货和美国期权。美国期货覆盖 CME、CBOT、NYMEX 和 COMEX 四家交易所。
+- 通过 REST API 可查询[产品列表](./rest/api_symbols)、行情快照、盘口深度、历史和实时 K 线、最近和历史逐笔成交。
+- 通过 WebSocket 可订阅[实时行情](./websocket/ticker)、[盘口](./websocket/depth)和[逐笔成交](./websocket/trade)。
+- 新增三个美国期权专用接口，分别为[合约目录](./rest/api_options_contracts)、[期权快照](./rest/api_options_snapshot)和[整链快照](./rest/api_options_chain)。
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: API Key Management
-description: Check when your API keys expire and set up alerts without signing in to the website.
+description: Check the plan, status and expiration date of each API key on your account.
 openapi: "openapi.en.yaml GET /v1/apikeys/subscriptions"
 contextual:
   options:
@@ -20,7 +20,7 @@ contextual:
 
 Use your API key to check expiration times and remaining seconds for the keys under your account, without signing in to the website.
 
-To see which symbols and channels the current key subscribes to, use [WebSocket Subscriptions](./api_connection_subscriptions).
+To see which symbols and channels the current key subscribes to, use [List Subscriptions](./api_connection_subscriptions).
 
 ## Request parameters
 

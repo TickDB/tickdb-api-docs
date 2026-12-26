@@ -3,7 +3,7 @@ jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: TickDB API
   description: TickDB unified real-time market data API via REST and WebSocket.
-  version: 1.0.3
+  version: 1.0.4
   contact:
     email: support@tickdb.ai
 servers:
@@ -18,6 +18,65 @@ components:
       in: header
       name: X-API-Key
   parameters:
+    OptionUnderlying:
+      name: symbol
+      in: query
+      required: true
+      description: One underlying symbol, such as `NVDA`, up to 64 characters.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+        pattern: ^[^/,:]+$
+        example: NVDA
+    OptionContractType:
+      name: contract_type
+      in: query
+      description: "`call` or `put`. Omit to include both."
+      schema:
+        type: string
+        enum:
+          - call
+          - put
+    OptionExpiration:
+      name: expiration_date
+      in: query
+      description: Exact expiration date (`YYYY-MM-DD`). Omit both expiration bounds when using this filter.
+      schema:
+        type: string
+        format: date
+    OptionExpirationFrom:
+      name: expiration_date_from
+      in: query
+      description: Earliest expiration date, inclusive (`YYYY-MM-DD`).
+      schema:
+        type: string
+        format: date
+    OptionExpirationTo:
+      name: expiration_date_to
+      in: query
+      description: Latest expiration date, inclusive (`YYYY-MM-DD`).
+      schema:
+        type: string
+        format: date
+    OptionStrike:
+      name: strike_price
+      in: query
+      description: Exact nonnegative strike, including decimal values. Omit both strike bounds when using this filter.
+      schema:
+        type: string
+    OptionStrikeMin:
+      name: strike_price_min
+      in: query
+      description: Minimum strike, inclusive and nonnegative.
+      schema:
+        type: string
+    OptionStrikeMax:
+      name: strike_price_max
+      in: query
+      description: Maximum strike, inclusive and nonnegative.
+      schema:
+        type: string
     SymbolQuery:
       name: symbol
       in: query
@@ -62,7 +121,7 @@ components:
         type: string
         format: date
         examples:
-          - 2024-01-01
+          - "2024-01-01"
       description: Start date in `YYYY-MM-DD` format
     ToQuery:
       name: to
@@ -72,7 +131,7 @@ components:
         type: string
         format: date
         examples:
-          - 2026-12-31
+          - "2026-12-31"
       description: End date in `YYYY-MM-DD` format
     DividendTypeQuery:
       name: dividend_type
@@ -180,8 +239,8 @@ components:
         type: integer
         minimum: 1
         maximum: 500
-        default: 200
-      description: Number of records per page; default `200`, range `1–500`
+        default: 100
+      description: Records per page. Defaults to `100`. Accepts `1–500`.
     NewsLimitQuery:
       name: limit
       in: query
@@ -506,6 +565,119 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CalendarEnvelope"
+    OptionBadRequest:
+      description: Invalid request parameters. Check the symbol and query filters.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - code
+              - message
+              - error
+            properties:
+              code:
+                type: string
+                const: "2001"
+              message:
+                type: string
+              error:
+                type: string
+                const: "2001"
+          example:
+            code: "2001"
+            message: invalid query encoding
+            error: "2001"
+    OptionUnauthorized:
+      description: Missing or invalid API key.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    OptionForbidden:
+      description: Access denied. Check your plan coverage.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    OptionNotFound:
+      description: Contract not found or no snapshot available.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - code
+              - message
+              - error
+            properties:
+              code:
+                type: string
+                const: "2002"
+              message:
+                type: string
+              error:
+                type: string
+                const: "2002"
+          example:
+            code: "2002"
+            message: No snapshot data available for requested contract
+            error: "2002"
+    OptionRateLimited:
+      description: Rate limit reached. Retry-After and data.retry_after are in seconds.
+      headers:
+        Retry-After:
+          description: Retry delay in seconds.
+          schema:
+            type: integer
+            minimum: 1
+          example: 3
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - code
+              - message
+              - data
+            properties:
+              code:
+                type: integer
+                const: 3001
+              message:
+                type: string
+              data:
+                type: object
+                required:
+                  - retry_after
+                properties:
+                  retry_after:
+                    type: integer
+                    minimum: 1
+                    description: Retry delay in seconds.
+          example:
+            code: 3001
+            message: Please retry later
+            data:
+              retry_after: 3
+    OptionUnavailable:
+      description: Options data is temporarily unavailable.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - code
+              - message
+            properties:
+              code:
+                type: integer
+                const: 5004
+              message:
+                type: string
+          example:
+            code: 5004
+            message: Options data temporarily unavailable
     ErrorResponse:
       description: Error response. Common HTTP statuses include 400 (invalid parameters), 401 (authentication failed), 403 (permission or quota restriction), 404 (no matching data), 429 (rate limit), and 503 (service temporarily unavailable).
       content:
@@ -567,6 +739,352 @@ components:
           type: integer
           const: 0
           description: Business status code; `0` means success.
+    OptionContractsData:
+      type: object
+      required:
+        - products
+        - pagination
+      properties:
+        products:
+          type: array
+          description: Contracts on this page, sorted by expiration date, strike price, contract type and contract code in ascending order.
+          items:
+            type: object
+            required:
+              - symbol
+              - market
+              - type
+              - underlying_symbol
+              - contract_type
+              - expiration_date
+              - strike_price
+              - shares_per_contract
+            properties:
+              symbol:
+                type: string
+                description: Full contract code, such as `NVDA270104C00132000`.
+              name:
+                type: string
+                description: Contract name.
+              market:
+                type: string
+                const: US
+                description: Market code, `US`.
+              type:
+                type: string
+                const: options
+                description: Product type, `options`.
+              underlying_symbol:
+                type: string
+                description: Actual underlying symbol, such as `NVDA`. It can differ from the contract root.
+              contract_type:
+                type: string
+                enum:
+                  - call
+                  - put
+                description: Option type, either `call` or `put`.
+              exercise_style:
+                type: string
+                enum:
+                  - american
+                  - european
+                description: Exercise style, either `american` or `european`.
+              expiration_date:
+                type: string
+                format: date
+                description: Contract expiration date in `YYYY-MM-DD` format.
+              strike_price:
+                type: number
+                description: Strike price, 132 in the example.
+              shares_per_contract:
+                type: number
+                description: Shares per contract (100 in this example). For index options, check the contract terms for the settlement multiplier.
+        pagination:
+          type: object
+          description: Keep the filters unchanged and set the next `offset` to `pagination.offset + pagination.count`. Stop when the sum reaches `pagination.total` or the page is empty.
+          required:
+            - limit
+            - offset
+            - total
+            - count
+          properties:
+            limit:
+              type: integer
+              description: Maximum contracts per page.
+            offset:
+              type: integer
+              description: Requested offset.
+            total:
+              type: integer
+              description: Total contracts matching the filters.
+            count:
+              type: integer
+              description: Number of contracts returned on this page.
+    OptionSnapshot:
+      type: object
+      properties:
+        details:
+          type:
+            - object
+            - "null"
+          description: Contract terms.
+          required:
+            - symbol
+            - underlying_symbol
+          properties:
+            symbol:
+              type: string
+              description: Full option contract code.
+            underlying_symbol:
+              type: string
+              description: Actual underlying symbol, such as `NVDA`. It can differ from the contract root. For example, contracts with the root `SPXW` have `SPX` as their underlying.
+            contract_type:
+              type:
+                - string
+                - "null"
+              description: Option type, either `call` or `put`.
+            exercise_style:
+              type:
+                - string
+                - "null"
+              description: Exercise style, either `american` or `european`.
+            expiration_date:
+              type:
+                - string
+                - "null"
+              format: date
+              description: Contract expiration date in `YYYY-MM-DD` format.
+            shares_per_contract:
+              type:
+                - number
+                - "null"
+              description: Shares per contract. For index options, check the contract terms for the settlement multiplier.
+            strike_price:
+              type:
+                - number
+                - "null"
+              description: Strike price.
+        day:
+          type:
+            - object
+            - "null"
+          description: Session statistics for the contract.
+          properties:
+            open:
+              type:
+                - number
+                - "null"
+              description: Opening price.
+            high:
+              type:
+                - number
+                - "null"
+              description: High for the day.
+            low:
+              type:
+                - number
+                - "null"
+              description: Low for the day.
+            close:
+              type:
+                - number
+                - "null"
+              description: Closing price as of this update. It can differ from the latest trade during the session.
+            prev_close:
+              type:
+                - number
+                - "null"
+              description: Previous trading day’s close.
+            price_change:
+              type:
+                - number
+                - "null"
+              description: Change from the previous close.
+            price_change_percent:
+              type:
+                - number
+                - "null"
+              description: Percentage change from the previous close. A value of `-17` means a 17% decline. Do not multiply it by 100.
+            volume:
+              type:
+                - number
+                - "null"
+              description: Contracts traded during the day.
+        last_quote:
+          type:
+            - object
+            - "null"
+          description: Latest best bid and ask for the contract.
+          properties:
+            bid_price:
+              type:
+                - number
+                - "null"
+              description: Best bid price.
+            bid_quantity:
+              type:
+                - number
+                - "null"
+              description: Number of contracts at the best bid.
+            bid_exchange:
+              type:
+                - integer
+                - "null"
+              description: Numeric exchange ID for the best bid.
+            ask_price:
+              type:
+                - number
+                - "null"
+              description: Best ask price.
+            ask_quantity:
+              type:
+                - number
+                - "null"
+              description: Number of contracts at the best ask.
+            ask_exchange:
+              type:
+                - integer
+                - "null"
+              description: Numeric exchange ID for the best ask.
+            midpoint:
+              type:
+                - number
+                - "null"
+              description: Average of the best bid and ask prices.
+            timestamp:
+              type: integer
+              format: int64
+              description: Quote update time in Unix milliseconds (integer).
+            timestamp_ns:
+              type: string
+              pattern: ^[0-9]+$
+              description: Quote update time in Unix nanoseconds (string).
+        last_trade:
+          type:
+            - object
+            - "null"
+          description: Latest trade in this contract.
+          properties:
+            price:
+              type:
+                - number
+                - "null"
+              description: Execution price.
+            quantity:
+              type:
+                - number
+                - "null"
+              description: Number of contracts traded in this execution.
+            exchange:
+              type:
+                - integer
+                - "null"
+              description: Numeric ID of the execution venue.
+            conditions:
+              type:
+                - array
+                - "null"
+              items:
+                type: integer
+              description: Array of integer trade condition codes.
+            timestamp:
+              type: integer
+              format: int64
+              description: Time the securities information processor (SIP) received the trade in Unix milliseconds (integer).
+            timestamp_ns:
+              type: string
+              pattern: ^[0-9]+$
+              description: Time the securities information processor (SIP) received the trade in Unix nanoseconds (string).
+        greeks:
+          type:
+            - object
+            - "null"
+          description: Estimated sensitivities of the theoretical option price.
+          properties:
+            delta:
+              type:
+                - number
+                - "null"
+              description: Approximate change in the option price for a one-unit rise in the underlying.
+            gamma:
+              type:
+                - number
+                - "null"
+              description: Approximate change in delta for a one-unit rise in the underlying.
+            theta:
+              type:
+                - number
+                - "null"
+              description: Sensitivity of the option price to the passage of time (time decay).
+            vega:
+              type:
+                - number
+                - "null"
+              description: Sensitivity of the option price to changes in implied volatility.
+        implied_volatility:
+          type:
+            - number
+            - "null"
+          description: Implied volatility as a ratio. For example, `0.245` means 24.5%.
+        open_interest:
+          type:
+            - number
+            - "null"
+          description: Number of outstanding contracts, measured separately from daily trading volume.
+        break_even_price:
+          type:
+            - number
+            - "null"
+          description: Break-even price of the underlying at expiration.
+        fair_market_value:
+          type:
+            - number
+            - "null"
+          description: Estimated fair market value of the option.
+        fair_market_value_timestamp:
+          type: integer
+          format: int64
+          description: Fair market value update time in Unix milliseconds (integer).
+        fair_market_value_timestamp_ns:
+          type: string
+          pattern: ^[0-9]+$
+          description: Fair market value update time in Unix nanoseconds (string).
+    OptionChainData:
+      type: object
+      required:
+        - results
+        - next_cursor
+      properties:
+        results:
+          type: array
+          description: Snapshot array in `data`. Each `details.symbol` is a full contract code and `details.underlying_symbol` is the actual underlying.
+          items:
+            allOf:
+              - $ref: "#/components/schemas/OptionSnapshot"
+              - type: object
+                properties:
+                  day:
+                    type:
+                      - object
+                      - "null"
+                    description: Session statistics for the contract.
+                    properties:
+                      vwap:
+                        type:
+                          - number
+                          - "null"
+                        description: Optional. Volume-weighted average price for the session.
+                      timestamp:
+                        type: integer
+                        format: int64
+                        description: Optional. Session update time in Unix milliseconds (integer).
+                      timestamp_ns:
+                        type: string
+                        pattern: ^[0-9]+$
+                        description: Optional. Session update time in Unix nanoseconds (string).
+        next_cursor:
+          type: string
+          description: Cursor for the next page. An empty string marks the last page.
     LiveSubscriptions:
       type: object
       required:
@@ -2563,13 +3081,39 @@ components:
             - "null"
           description: Raw value; may be `null`.
       additionalProperties: false
+    FullMarketSessionQuote:
+      type: object
+      additionalProperties: false
+      properties:
+        last_done:
+          type: string
+          description: Last traded price for the session.
+        timestamp:
+          type: integer
+          format: int64
+          description: Quote time in Unix milliseconds.
+        volume:
+          type: integer
+          format: int64
+          description: Session volume.
+        quote_volume:
+          type: string
+          description: Session traded value.
+        high:
+          type: string
+          description: Session high.
+        low:
+          type: string
+          description: Session low.
+        prev_close:
+          type: string
+          description: Previous close used for this session.
     FullMarketTicker:
       type: object
       required:
         - symbol
         - last_price
         - timestamp
-      additionalProperties: false
       properties:
         symbol:
           type: string
@@ -2583,16 +3127,6 @@ components:
             - stock
             - indices
           description: "Product type: `stock` for equity-like products or `indices` for indices."
-        category:
-          type: string
-          enum:
-            - sh_stock
-            - sz_stock
-            - bj_stock
-            - etf
-            - cn_index
-            - cn_bond
-          description: A-share product subcategory; returned only in the A-share full-market feed.
         last_price:
           type: string
           description: Latest traded price.
@@ -2642,6 +3176,45 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FullMarketTicker"
+    CNFullMarketTickerResponse:
+      allOf:
+        - $ref: "#/components/schemas/FullMarketTickerResponse"
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  category:
+                    type: string
+                    enum:
+                      - sh_stock
+                      - sz_stock
+                      - bj_stock
+                      - etf
+                      - cn_index
+                      - cn_bond
+                    description: Detailed product category; see the table below.
+    USFullMarketTickerResponse:
+      allOf:
+        - $ref: "#/components/schemas/FullMarketTickerResponse"
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  pre_market_quote:
+                    $ref: "#/components/schemas/FullMarketSessionQuote"
+                    description: Pre-market quote.
+                  post_market_quote:
+                    $ref: "#/components/schemas/FullMarketSessionQuote"
+                    description: Post-market quote.
+                  overnight_quote:
+                    $ref: "#/components/schemas/FullMarketSessionQuote"
+                    description: Overnight quote.
 x-user-api-scope:
   primary_user_api_count: 25
   authentication: X-API-Key
@@ -2675,7 +3248,7 @@ paths:
       tags:
         - account
       summary: API Key Management
-      description: Check when your API keys expire and set up alerts without signing in to the website.
+      description: Check the plan, status and expiration date of each API key on your account.
       operationId: getAPIKeyStatus
       responses:
         "200":
@@ -2686,7 +3259,7 @@ paths:
     get:
       tags:
         - account
-      summary: WebSocket Subscriptions
+      summary: List Subscriptions
       description: See the symbols, markets, channels, and subscription status on each open WebSocket connection for the current API key.
       operationId: getLiveSubscriptions
       responses:
@@ -2752,15 +3325,400 @@ paths:
           source: |-
             curl --url 'https://api.tickdb.ai/v1/connections/subscriptions' \
               --header 'X-API-Key: <YOUR_API_KEY>'
-  /v1/market/ticker:
+  /v1/market/options/contracts:
     get:
-      summary: Ticker Snapshot
-      description: Retrieve real-time market ticker data for one or more trading symbols.
+      tags:
+        - options
+      summary: Option Contracts
+      description: Find full option contract codes by underlying, expiration date, strike price and contract type.
+      operationId: getOptionContracts
+      parameters:
+        - $ref: "#/components/parameters/OptionUnderlying"
+        - $ref: "#/components/parameters/OptionContractType"
+        - $ref: "#/components/parameters/OptionExpiration"
+        - $ref: "#/components/parameters/OptionExpirationFrom"
+        - $ref: "#/components/parameters/OptionExpirationTo"
+        - $ref: "#/components/parameters/OptionStrike"
+        - $ref: "#/components/parameters/OptionStrikeMin"
+        - $ref: "#/components/parameters/OptionStrikeMax"
+        - name: expired
+          in: query
+          description: Defaults to `false` for unexpired contracts. Set to `true` to search expired contracts.
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          description: Page size from 1 to 1,000. Defaults to 100.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+        - name: offset
+          in: query
+          description: Number of contracts to skip, from 0 to 20000. Defaults to 0. For larger result sets, split the query by expiration date or strike.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 20000
+            default: 0
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      message:
+                        type: string
+                      data:
+                        $ref: "#/components/schemas/OptionContractsData"
+              examples:
+                contracts:
+                  summary: Option contracts
+                  description: NVDA call expiring on 2027-01-04 with a strike of 132.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: NVDA270104C00132000
+                          name: NVDA270104C00132000
+                          market: US
+                          type: options
+                          underlying_symbol: NVDA
+                          contract_type: call
+                          exercise_style: american
+                          expiration_date: "2027-01-04"
+                          shares_per_contract: 100
+                          strike_price: 132
+                      pagination:
+                        limit: 100
+                        offset: 0
+                        total: 1
+                        count: 1
+        "400":
+          $ref: "#/components/responses/OptionBadRequest"
+        "401":
+          $ref: "#/components/responses/OptionUnauthorized"
+        "403":
+          $ref: "#/components/responses/OptionForbidden"
+        "404":
+          $ref: "#/components/responses/OptionNotFound"
+        "429":
+          $ref: "#/components/responses/OptionRateLimited"
+        "503":
+          $ref: "#/components/responses/OptionUnavailable"
+      x-codeSamples:
+        - lang: bash
+          label: NVDA · 2027-01-04 · 132 C
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/options/contracts?symbol=NVDA&expiration_date=2027-01-04&strike_price=132&contract_type=call' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+  /v1/market/options/snapshot:
+    get:
+      tags:
+        - options
+      summary: Option Snapshots
+      description: Get quotes, trades, Greeks and implied volatility by full option contract code.
+      operationId: getOptionSnapshot
       parameters:
         - name: symbols
           in: query
           required: true
-          description: Trading symbol codes, comma-separated, max 50
+          style: form
+          explode: false
+          description: 1–50 comma-separated full contract codes. Duplicates count toward the limit.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 50
+            items:
+              type: string
+              pattern: ^\s*[A-Za-z0-9.]{1,16}[0-9]{6}[CPcp][0-9]{8}\s*$
+            example:
+              - NVDA270104C00132000
+              - SPY270219P00680000
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    const: 0
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    description: Array of available snapshots. Match contracts by `details.symbol`.
+                    minItems: 1
+                    maxItems: 50
+                    items:
+                      $ref: "#/components/schemas/OptionSnapshot"
+                  unavailable_symbols:
+                    type: array
+                    description: Optional array of contract codes for which no snapshot was returned.
+                    minItems: 1
+                    maxItems: 49
+                    uniqueItems: true
+                    items:
+                      type: string
+              examples:
+                snapshots:
+                  summary: Option snapshots
+                  description: Snapshots for an NVDA call and a SPY put.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      - details:
+                          symbol: NVDA270104C00132000
+                          underlying_symbol: NVDA
+                          contract_type: call
+                          exercise_style: american
+                          expiration_date: "2027-01-04"
+                          shares_per_contract: 100
+                          strike_price: 132
+                        day:
+                          open: 11.52
+                          high: 11.9
+                          low: 10.95
+                          close: 10.95
+                          prev_close: 10.95
+                          price_change: 0
+                          price_change_percent: 0
+                          volume: 49
+                        last_quote:
+                          bid_price: 9.9
+                          bid_quantity: 67
+                          bid_exchange: 308
+                          ask_price: 10.8
+                          ask_quantity: 29
+                          ask_exchange: 300
+                          midpoint: 10.35
+                          timestamp: 1798135199507
+                          timestamp_ns: "1798135199507942672"
+                        last_trade:
+                          price: 10.95
+                          quantity: 10
+                          exchange: 308
+                          conditions:
+                            - 232
+                          timestamp: 1798133634077
+                          timestamp_ns: "1798133634077401411"
+                        greeks:
+                          delta: 0.80020668
+                          gamma: 0.024358156
+                          theta: -0.18853334
+                          vega: 0.057017892
+                        implied_volatility: 0.51912749
+                        open_interest: 44
+                        break_even_price: 142.35
+                      - details:
+                          symbol: SPY270219P00680000
+                          underlying_symbol: SPY
+                          contract_type: put
+                          exercise_style: american
+                          expiration_date: "2027-02-19"
+                          shares_per_contract: 100
+                          strike_price: 680
+                        day:
+                          open: 4
+                          high: 4.07
+                          low: 3.6
+                          close: 3.62
+                          prev_close: 3.62
+                          price_change: 0
+                          price_change_percent: 0
+                          volume: 1865
+                        last_quote:
+                          bid_price: 3.65
+                          bid_quantity: 241
+                          bid_exchange: 308
+                          ask_price: 3.72
+                          ask_quantity: 253
+                          ask_exchange: 308
+                          midpoint: 3.685
+                          timestamp: 1798136098401
+                          timestamp_ns: "1798136098401285608"
+                        last_trade:
+                          price: 3.62
+                          quantity: 8
+                          exchange: 308
+                          conditions:
+                            - 236
+                          timestamp: 1798135366663
+                          timestamp_ns: "1798135366663842885"
+                        greeks:
+                          delta: -0.12187261
+                          gamma: 0.0035001502
+                          theta: -0.1026034
+                          vega: 0.68631222
+                        implied_volatility: 0.20468422
+                        open_interest: 28229
+                        break_even_price: 676.315
+        "400":
+          $ref: "#/components/responses/OptionBadRequest"
+        "401":
+          $ref: "#/components/responses/OptionUnauthorized"
+        "403":
+          $ref: "#/components/responses/OptionForbidden"
+        "404":
+          $ref: "#/components/responses/OptionNotFound"
+        "429":
+          $ref: "#/components/responses/OptionRateLimited"
+        "503":
+          $ref: "#/components/responses/OptionUnavailable"
+      x-codeSamples:
+        - lang: bash
+          label: NVDA · SPY
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/options/snapshot?symbols=NVDA270104C00132000,SPY270219P00680000' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+  /v1/market/options/snapshot/chain:
+    get:
+      tags:
+        - options
+      summary: Option Chain Snapshot
+      description: Get snapshots for all available option contracts on one underlying. Filter by expiration date, strike price and contract type.
+      operationId: getOptionChainSnapshot
+      parameters:
+        - $ref: "#/components/parameters/OptionUnderlying"
+        - $ref: "#/components/parameters/OptionContractType"
+        - $ref: "#/components/parameters/OptionExpiration"
+        - $ref: "#/components/parameters/OptionExpirationFrom"
+        - $ref: "#/components/parameters/OptionExpirationTo"
+        - $ref: "#/components/parameters/OptionStrike"
+        - $ref: "#/components/parameters/OptionStrikeMin"
+        - $ref: "#/components/parameters/OptionStrikeMax"
+        - name: limit
+          in: query
+          description: Page size from 1 to 250. Defaults to 100. Keep it fixed across pages.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 250
+            default: 100
+        - name: cursor
+          in: query
+          description: Omit on the first page. For the next page, pass the previous nonempty `data.next_cursor` unchanged.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      message:
+                        type: string
+                      data:
+                        $ref: "#/components/schemas/OptionChainData"
+              examples:
+                chain:
+                  summary: Filtered by expiration and strike
+                  description: NVDA call expiring on 2027-01-04 with a strike of 132.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      results:
+                        - details:
+                            symbol: NVDA270104C00132000
+                            underlying_symbol: NVDA
+                            contract_type: call
+                            exercise_style: american
+                            expiration_date: "2027-01-04"
+                            shares_per_contract: 100
+                            strike_price: 132
+                          day:
+                            open: 11.52
+                            high: 11.9
+                            low: 10.95
+                            close: 10.95
+                            prev_close: 10.95
+                            price_change: 0
+                            price_change_percent: 0
+                            volume: 49
+                            vwap: 11.2098
+                            timestamp: 1798133642048
+                            timestamp_ns: "1798133642048000000"
+                          last_quote:
+                            bid_price: 9.9
+                            bid_quantity: 67
+                            bid_exchange: 308
+                            ask_price: 10.8
+                            ask_quantity: 29
+                            ask_exchange: 300
+                            midpoint: 10.35
+                            timestamp: 1798135199507
+                            timestamp_ns: "1798135199507942672"
+                          last_trade:
+                            price: 10.95
+                            quantity: 10
+                            exchange: 308
+                            conditions:
+                              - 232
+                            timestamp: 1798133634077
+                            timestamp_ns: "1798133634077401411"
+                          greeks:
+                            delta: 0.80019463
+                            gamma: 0.024358124
+                            theta: -0.1887867
+                            vega: 0.056980417
+                          implied_volatility: 0.51949641
+                          open_interest: 44
+                          break_even_price: 142.35
+                      next_cursor: ""
+        "400":
+          $ref: "#/components/responses/OptionBadRequest"
+        "401":
+          $ref: "#/components/responses/OptionUnauthorized"
+        "403":
+          $ref: "#/components/responses/OptionForbidden"
+        "404":
+          $ref: "#/components/responses/OptionNotFound"
+        "429":
+          $ref: "#/components/responses/OptionRateLimited"
+        "503":
+          $ref: "#/components/responses/OptionUnavailable"
+      x-codeSamples:
+        - lang: bash
+          label: symbol=NVDA
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/options/snapshot/chain?symbol=NVDA' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: NVDA · 2027-01-04 · 132 C
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/options/snapshot/chain?symbol=NVDA&expiration_date=2027-01-04&strike_price=132&contract_type=call' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+  /v1/market/ticker:
+    get:
+      summary: Ticker Snapshot
+      description: Get the latest quotes for one or more symbols, including the last trade price, percentage change, volume, bid and ask.
+      parameters:
+        - name: symbols
+          in: query
+          required: true
+          description: One or more symbols separated by commas, up to 50 per request.
           schema:
             type: string
             default: 700.HK,AAPL.US
@@ -2768,7 +3726,7 @@ paths:
         - name: type
           in: query
           required: false
-          description: "Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures`"
+          description: Product type. Omit it when the symbol is unambiguous.
           schema:
             type: string
             enum:
@@ -2777,6 +3735,7 @@ paths:
               - crypto
               - forex
               - futures
+              - options
             example: stock
       responses:
         "200":
@@ -2811,7 +3770,7 @@ paths:
                           description: Trading Symbol
                         name:
                           type: string
-                          description: Product name; returned when name information is available
+                          description: Product name
                         type:
                           type: string
                           enum:
@@ -2820,50 +3779,51 @@ paths:
                             - crypto
                             - forex
                             - futures
-                          description: Product type; returned when the type can be resolved
+                            - options
+                          description: Product type
                         category:
                           type: string
-                          description: A-share product category (for example `sh_stock`, `sz_stock`, `bj_stock`, `etf`, `cn_bond`, or `cn_index`), when available. US futures also return the field when category data is available, for example `equity` or `energy`.
+                          description: Product category, such as `etf` or `equity`.
                         last_price:
                           type: string
                           description: Last traded price
                         open:
                           type: string
-                          description: Open price; returned when the statistic is available. It normally represents the current trading day or session for traditional markets and the applicable statistics window for crypto
+                          description: Opening price for the trading day or session, or for the applicable reporting window for crypto.
                         prev_close:
                           type: string
-                          description: Previous close or reference price; returned when available. It normally represents the previous trading day or session for traditional markets and the applicable statistics window for crypto. When available for US futures, `prev_close` is the settlement price from the previous trading session.
+                          description: Previous close or reference price. US futures use the previous session’s settlement price. Crypto uses the reference price for the reporting window.
                         bid_price:
                           type: string
-                          description: Best bid price; returned when order-book quotes are available
+                          description: Best bid price
                         ask_price:
                           type: string
-                          description: Best ask price; returned when order-book quotes are available
+                          description: Best ask price
                         volume_24h:
                           type: string
-                          description: Cumulative traded volume; returned when available. Crypto normally uses a rolling 24-hour window, while traditional markets normally use the current trading day or session
+                          description: Cumulative trading volume, typically over the last 24 hours for crypto or the trading day or session for traditional markets.
                         quote_volume_24h:
                           type: string
-                          description: Traded value for the same window as `volume_24h`; returned when traded-value data is available
+                          description: Traded value over the same period as `volume_24h`.
                         high_24h:
                           type: string
-                          description: High price; returned when available, using the same statistics window as `volume_24h`
+                          description: High over the same period as `volume_24h`.
                         low_24h:
                           type: string
-                          description: Low price; returned when available, using the same statistics window as `volume_24h`
+                          description: Low over the same period as `volume_24h`.
                         price_change_24h:
                           type: string
-                          description: Price change; returned when available, using the same statistics window as `volume_24h`
+                          description: Price change over the same period as `volume_24h`.
                         price_change_percent_24h:
                           type: string
-                          description: Percentage price change; returned when available. Non-empty numeric values are formatted to two decimal places
+                          description: Percentage price change to two decimal places.
                         timestamp:
                           type: integer
                           format: int64
-                          description: Unix timestamp in milliseconds
+                          description: Unix milliseconds. For US options, this is the last trade time. Bid and ask prices can update independently.
                         pre_market_quote:
                           type: object
-                          description: Pre-market quote object; returned for products with extended-hours trading, such as US stocks, when pre-market data is available
+                          description: Pre-market quote for products with extended trading hours, such as US stocks.
                           required:
                             - last_done
                             - timestamp
@@ -2879,14 +3839,14 @@ paths:
                             timestamp:
                               type: integer
                               format: int64
-                              description: Unix timestamp in milliseconds
+                              description: Pre-market quote timestamp in Unix milliseconds (UTC).
                             volume:
                               type: integer
                               format: int64
-                              description: Trading volume
+                              description: Trading volume, in contracts for US options.
                             quote_volume:
                               type: string
-                              description: Trading amount; normally omitted for futures
+                              description: Pre-market traded value.
                             high:
                               type: string
                               description: Highest price
@@ -2898,7 +3858,7 @@ paths:
                               description: Pre-market reference close.
                         post_market_quote:
                           type: object
-                          description: Post-market quote object; returned for products with extended-hours trading, such as US stocks, when post-market data is available
+                          description: Post-market quote for products with extended trading hours, such as US stocks.
                           required:
                             - last_done
                             - timestamp
@@ -2914,14 +3874,14 @@ paths:
                             timestamp:
                               type: integer
                               format: int64
-                              description: Unix timestamp in milliseconds
+                              description: Post-market quote timestamp in Unix milliseconds (UTC).
                             volume:
                               type: integer
                               format: int64
-                              description: Trading volume
+                              description: Trading volume, in contracts for US options.
                             quote_volume:
                               type: string
-                              description: Trading amount; normally omitted for futures
+                              description: Post-market traded value.
                             high:
                               type: string
                               description: Highest price
@@ -2933,7 +3893,7 @@ paths:
                               description: Post-market reference close.
                         overnight_quote:
                           type: object
-                          description: Overnight quote object; returned for products with extended-hours trading, such as US stocks, when overnight data is available
+                          description: Overnight quote for products with extended trading hours, such as US stocks.
                           required:
                             - last_done
                             - timestamp
@@ -2949,14 +3909,14 @@ paths:
                             timestamp:
                               type: integer
                               format: int64
-                              description: Unix timestamp in milliseconds
+                              description: Overnight quote timestamp in Unix milliseconds (UTC).
                             volume:
                               type: integer
                               format: int64
-                              description: Trading volume
+                              description: Trading volume, in contracts for US options.
                             quote_volume:
                               type: string
-                              description: Trading amount; normally omitted for futures
+                              description: Overnight traded value.
                             high:
                               type: string
                               description: Highest price
@@ -2984,14 +3944,24 @@ paths:
                         price_change_percent_24h: "-0.01"
                         timestamp: 1773259201000
       x-codeSamples:
-        - lang: console
-          label: type=futures
+        - lang: bash
+          label: 700.HK · AAPL.US
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=ESH7%2CCLG7%2CGCG7%2CZNH7&type=futures' \
+            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=700.HK,AAPL.US' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: EURUSD
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=EURUSD' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: BTCUSDT · ETHUSDT
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/ticker?symbols=BTCUSDT,ETHUSDT&type=crypto' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/ticker/cn-stock:
     get:
-      summary: Full A-Share Market Tickers
+      summary: A-Share Tickers
       description: Retrieve the current full-market ticker snapshot for A-shares.
       parameters:
         - $ref: "#/components/parameters/FullMarketCompressionHeader"
@@ -3001,11 +3971,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FullMarketTickerResponse"
+                $ref: "#/components/schemas/CNFullMarketTickerResponse"
         "406":
-          description: Successful response.
+          description: Specify gzip, br or zstd in the Accept-Encoding header.
         "503":
-          description: Successful response.
+          description: The full-market snapshot is temporarily unavailable. Try again later.
       x-codeSamples:
         - lang: console
           source: |-
@@ -3015,7 +3985,7 @@ paths:
               --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/ticker/hk-stock:
     get:
-      summary: Full HK Stock Market Tickers
+      summary: HK Stock Tickers
       description: Retrieve the current full-market ticker snapshot for the Hong Kong market.
       parameters:
         - $ref: "#/components/parameters/FullMarketCompressionHeader"
@@ -3027,9 +3997,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/FullMarketTickerResponse"
         "406":
-          description: Successful response.
+          description: Specify gzip, br or zstd in the Accept-Encoding header.
         "503":
-          description: Successful response.
+          description: The full-market snapshot is temporarily unavailable. Try again later.
       x-codeSamples:
         - lang: console
           source: |-
@@ -3039,7 +4009,7 @@ paths:
               --header "X-API-Key: $TICKDB_API_KEY"
   /v1/market/ticker/us-stock:
     get:
-      summary: Full US Stock Market Tickers
+      summary: US Stock Tickers
       description: Retrieve the current full-market ticker snapshot for the US market.
       parameters:
         - $ref: "#/components/parameters/FullMarketCompressionHeader"
@@ -3049,11 +4019,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FullMarketTickerResponse"
+                $ref: "#/components/schemas/USFullMarketTickerResponse"
         "406":
-          description: Successful response.
+          description: Specify gzip, br or zstd in the Accept-Encoding header.
         "503":
-          description: Successful response.
+          description: The full-market snapshot is temporarily unavailable. Try again later.
       x-codeSamples:
         - lang: console
           source: |-
@@ -3064,12 +4034,12 @@ paths:
   /v1/market/kline:
     get:
       summary: Candlestick Data
-      description: Query candlestick data (OHLC bars) by interval and time range.
+      description: Get open, high, low, close and volume for one symbol by candlestick interval and time range.
       parameters:
         - name: symbol
           in: query
           required: true
-          description: Trading symbol code
+          description: One symbol, such as `700.HK`.
           schema:
             type: string
             default: 700.HK
@@ -3077,7 +4047,7 @@ paths:
         - name: interval
           in: query
           required: true
-          description: "K-line period, options: 1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 1d, 1w, 1M"
+          description: Candlestick interval, such as `1m` (one minute) or `1d` (one day).
           schema:
             type: string
             enum:
@@ -3097,7 +4067,7 @@ paths:
         - name: limit
           in: query
           required: false
-          description: Number of records; defaults to 100. Values above 1000 are capped at 1000, and non-positive values use the default of 100
+          description: Number of candlesticks to return. Defaults to 100, up to 1,000.
           schema:
             type: integer
             example: 100
@@ -3107,18 +4077,20 @@ paths:
           description: Start timestamp (milliseconds)
           schema:
             type: integer
-            example: 1703123456789
+            format: int64
+            example: 1773291600000
         - name: end_time
           in: query
           required: false
           description: End timestamp (milliseconds)
           schema:
             type: integer
-            example: 1703209856789
+            format: int64
+            example: 1773298799999
         - name: type
           in: query
           required: false
-          description: "Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures`"
+          description: Product type. If you receive `AMBIGUOUS_SYMBOL`, choose a type from the response.
           schema:
             type: string
             enum:
@@ -3127,11 +4099,12 @@ paths:
               - crypto
               - forex
               - futures
+              - options
             example: stock
         - name: adjust
           in: query
           required: false
-          description: "Price adjustment for A-shares, HK stocks, and US stocks: `none` (unadjusted), `forward`, or `backward`. If omitted, prices are unadjusted (`none`). US futures use `adjust=none`."
+          description: Price adjustment. The default is `none` (unadjusted). A-shares, Hong Kong stocks and US stocks also support `forward` and `backward`.
           schema:
             type: string
             enum:
@@ -3139,7 +4112,7 @@ paths:
               - forward
               - backward
             default: none
-            example: forward
+            example: none
       responses:
         "200":
           description: Successful response.
@@ -3168,6 +4141,7 @@ paths:
                           - crypto
                           - forex
                           - futures
+                          - options
                       interval:
                         type: string
                         example: 1h
@@ -3186,6 +4160,8 @@ paths:
                           properties:
                             time:
                               type: integer
+                              format: int64
+                              description: Start of the candle in Unix milliseconds.
                             open:
                               type: string
                             high:
@@ -3198,10 +4174,10 @@ paths:
                               type: string
                             quote_volume:
                               type: string
-                              description: Trading amount; normally omitted for futures
+                              description: Traded value, available for selected markets.
                             open_interest:
                               type: string
-                              description: Open interest, returned when data is available for the applicable futures market.
+                              description: Open interest for supported futures markets
                         example:
                           - time: 1773291600000
                             open: "545.5"
@@ -3211,20 +4187,30 @@ paths:
                             volume: "1549300"
                             quote_volume: "842560983.33"
       x-codeSamples:
-        - lang: console
-          label: type=futures
+        - lang: bash
+          label: 700.HK · 1h
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=ESH7&type=futures&interval=1m&adjust=none&limit=3' \
+            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=700.HK&interval=1h' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: 700.HK · 2026-03-12
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=700.HK&interval=1h&start_time=1773291600000&end_time=1773298799999' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: BTCUSDT · 1d
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline?symbol=BTCUSDT&interval=1d&limit=30' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/depth:
     get:
       summary: Order Book
-      description: Retrieve real-time order book depth (bids & asks) for a trading symbol.
+      description: Get real-time bid and ask prices and order quantities at each price level for one symbol.
       parameters:
         - name: symbol
           in: query
           required: true
-          description: Trading symbol code
+          description: Required. Trading symbol, such as `700.HK`.
           schema:
             type: string
             default: 700.HK
@@ -3232,7 +4218,7 @@ paths:
         - name: type
           in: query
           required: false
-          description: "Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures`"
+          description: Optional. If you receive `AMBIGUOUS_SYMBOL`, specify a product type from the response.
           schema:
             type: string
             enum:
@@ -3241,6 +4227,7 @@ paths:
               - crypto
               - forex
               - futures
+              - options
             example: stock
       responses:
         "200":
@@ -3270,12 +4257,19 @@ paths:
                           - crypto
                           - forex
                           - futures
+                          - options
                       timestamp:
                         type: integer
+                        format: int64
+                        description: Order book update time in Unix milliseconds.
                         example: 1768274016162
+                      midpoint:
+                        type: string
+                        description: Average of the best bid and ask prices, returned as a string for US options only.
+                        example: "0.845"
                       bids:
                         type: array
-                        description: Bid array, each element is [price, quantity]. US futures return up to one level.
+                        description: Bid levels as `[price, quantity]` pairs, sorted by price from highest to lowest.
                         items:
                           type: array
                           items:
@@ -3287,7 +4281,7 @@ paths:
                             - "40800"
                       asks:
                         type: array
-                        description: Ask array, each element is [price, quantity]. US futures return up to one level.
+                        description: Ask levels as `[price, quantity]` pairs, sorted by price from lowest to highest.
                         items:
                           type: array
                           items:
@@ -3297,37 +4291,122 @@ paths:
                             - "36100"
                           - - "627"
                             - "50700"
+              examples:
+                hkStocks:
+                  summary: Hong Kong stocks
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: 700.HK
+                      type: stock
+                      timestamp: 1768274016162
+                      bids:
+                        - - "626"
+                          - "19700"
+                        - - "625.5"
+                          - "40800"
+                      asks:
+                        - - "626.5"
+                          - "36100"
+                        - - "627"
+                          - "50700"
+                crypto:
+                  summary: Cryptocurrencies
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: BTCUSDT
+                      type: crypto
+                      timestamp: 1703123456789
+                      bids:
+                        - - "43250.50"
+                          - "0.125"
+                        - - "43250.00"
+                          - "0.250"
+                      asks:
+                        - - "43251.00"
+                          - "0.180"
+                        - - "43251.50"
+                          - "0.320"
+                usFutures:
+                  summary: US futures
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: ESH7
+                      type: futures
+                      timestamp: 1798136100064
+                      bids:
+                        - - "7490"
+                          - "1"
+                      asks:
+                        - - "7490.75"
+                          - "3"
+                usOptions:
+                  summary: US options
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: NVDA270104C00132000
+                      type: options
+                      timestamp: 1798135199507
+                      bids:
+                        - - "0.84"
+                          - "1"
+                      asks:
+                        - - "0.85"
+                          - "2"
+                      midpoint: "0.845"
       x-codeSamples:
-        - lang: console
-          label: type=futures
+        - lang: bash
+          label: 700.HK
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=700.HK' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: BTCUSDT
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=BTCUSDT&type=crypto' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: ESH7
           source: |-
             curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=ESH7&type=futures' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: NVDA270104C00132000
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/depth?symbol=NVDA270104C00132000&type=options' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/trades:
     get:
       summary: Tick-by-Tick Trades
-      description: Get recent trades or historical tick-by-tick trades for China and US futures.
+      description: Get the price, quantity and time of each trade for one symbol. Some markets also support historical queries by date or time range.
       parameters:
         - name: symbol
           in: query
           required: true
-          description: Trading symbol. For China futures, use a delivery month contract such as `TL2703` or a main continuous contract such as `TL8888`. For US futures, use the original contract symbol from the catalog, such as `ESH7`.
+          description: One symbol per request. For contracts, use the full contract code.
           schema:
             type: string
-            example: TL8888
+            example: 700.HK
         - name: limit
           in: query
           required: false
-          description: Number of trades to return. Recent trades default to 100 and return up to 1,000. Historical China and US futures trades default to 1,000 and return up to 10,000.
+          description: Number of trades to return. Recent trades default to 100 and return up to 1,000. Historical queries accept 1–10,000 and default to 1,000.
           schema:
             type: integer
             minimum: 1
             maximum: 10000
-            example: 100
+            example: 3
         - name: type
           in: query
           required: false
-          description: "Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures`. Pass `futures` for China and US futures historical trades."
+          description: Product type. For ambiguous symbols, follow the `AMBIGUOUS_SYMBOL` prompt.
           schema:
             type: string
             enum:
@@ -3336,18 +4415,19 @@ paths:
               - crypto
               - forex
               - futures
-            example: futures
+              - options
+            example: stock
         - name: date
           in: query
           required: false
-          description: Historical date (`YYYYMMDD`). Use the exchange trading day for China futures and the trading session end date for US futures. Omit `start_time` and `end_time` when using `date`.
+          description: Date in `YYYYMMDD` format. Omit it when specifying a time range.
           schema:
             type: string
             pattern: ^[0-9]{8}$
         - name: start_time
           in: query
           required: false
-          description: Inclusive start of a historical range for China and US futures, in RFC 3339 or Unix milliseconds. Supply with `end_time` and omit `date`.
+          description: Inclusive start in RFC 3339 or Unix milliseconds. Supply it with `end_time`.
           schema:
             oneOf:
               - type: string
@@ -3357,7 +4437,7 @@ paths:
         - name: end_time
           in: query
           required: false
-          description: Inclusive end in RFC 3339 or Unix milliseconds. Supply with `start_time` and use a later time. For China futures, the dates in Beijing time must be at most 365 days apart. For US futures, elapsed time cannot exceed 365 × 24 hours.
+          description: Inclusive end in RFC 3339 or Unix milliseconds. It must be later than `start_time`.
           schema:
             oneOf:
               - type: string
@@ -3383,7 +4463,7 @@ paths:
                     properties:
                       symbol:
                         type: string
-                        example: BU2609
+                        example: 700.HK
                       type:
                         type: string
                         enum:
@@ -3392,23 +4472,25 @@ paths:
                           - crypto
                           - forex
                           - futures
-                        example: futures
+                          - options
+                        example: stock
                       trades:
                         type: array
-                        description: Historical trades for China and US futures are sorted by execution time in ascending order. A period with no trades returns HTTP 200 with `data.trades` set to `[]`.
+                        description: List of trades. Historical results are chronological. A period with no trades returns HTTP 200 and an empty array (`[]`).
                         items:
                           type: object
                           properties:
                             id:
                               type: string
-                              example: 1703123456789_0
+                              description: Trade identifier. Read it as a string.
+                              example: "20950"
                             price:
                               type: string
-                              example: "4315.00"
+                              example: "553.000"
                             quantity:
                               type: string
-                              description: Trade quantity. Historical China futures trades use lots.
-                              example: "2"
+                              description: Trade quantity. US options use contracts. Historical China futures trades use lots.
+                              example: "100"
                             side:
                               type: string
                               enum:
@@ -3416,13 +4498,20 @@ paths:
                                 - sell
                                 - neutral
                                 - unknown
-                              description: Optional trade direction, `buy`, `sell` or `neutral`. Historical China futures trades use `unknown` when direction is unavailable. US futures omit this field.
-                              example: sell
+                              description: Optional trade direction, `buy`, `sell` or `neutral`. Historical China futures trades use `unknown` when direction is unavailable.
+                              example: buy
+                            trade_session:
+                              type: string
+                              enum:
+                                - pre_market
+                                - post_market
+                                - overnight
+                              description: Optional. US extended trading session, one of `pre_market`, `post_market`, or `overnight`.
                             timestamp:
                               type: integer
                               format: int64
-                              description: Trade execution time (milliseconds, UTC)
-                              example: 1703123456789
+                              description: Trade time in Unix milliseconds (UTC). Multiple trades can share a millisecond, so a timestamp alone cannot identify duplicates.
+                              example: 1773371154000
                             time_precision:
                               type: string
                               description: Historical China futures trades return `second`, indicating one-second timestamp precision.
@@ -3431,11 +4520,11 @@ paths:
                               type:
                                 - integer
                                 - "null"
-                              description: Change in open interest, returned when data is available for the applicable futures market.
+                              description: Change in open interest for supported futures markets
                               example: 0
                             position_effect:
                               type: string
-                              description: Position effect, returned when data is available for the applicable futures market. See values below.
+                              description: Position effect for supported futures markets. See the values below.
                               enum:
                                 - long_open
                                 - short_open
@@ -3447,6 +4536,21 @@ paths:
                                 - short_transfer
                               example: short_transfer
               examples:
+                recentTrades:
+                  summary: Recent trades
+                  description: Response excerpt with an illustrative trade ID.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: 700.HK
+                      type: stock
+                      trades:
+                        - id: "20950"
+                          price: "553.000"
+                          quantity: "100"
+                          side: buy
+                          timestamp: 1773371154000
                 usFuturesByRange:
                   summary: US futures history by time range
                   description: Response excerpt with an illustrative trade ID.
@@ -3530,26 +4634,50 @@ paths:
                       symbol: 0AF704
                       type: futures
                       trades: []
+                usOptionByDate:
+                  summary: US option trades by date
+                  description: Response excerpt with an illustrative trade ID.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      symbol: SPY261222C00725000
+                      type: options
+                      trades:
+                        - id: example-trade-id
+                          price: "4.72"
+                          quantity: "1"
+                          timestamp: 1797942817881
       x-codeSamples:
-        - lang: console
-          label: ESZ6 · start_time + end_time
+        - lang: bash
+          label: 700.HK · limit=3
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&start_time=2026-12-04T14%3A30%3A07Z&end_time=2026-12-04T14%3A31%3A07Z&limit=25' \
+            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=700.HK&limit=3' \
               --header 'X-API-Key: <YOUR_API_KEY>'
         - lang: bash
-          label: TL8888 · date
+          label: TL8888 · 2026-12-11
           source: |-
             curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=TL8888&type=futures&date=20261211&limit=1' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: SPY · 2026-12-22
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=SPY261222C00725000&type=options&date=20261222&limit=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: ESZ6 · start_time + end_time
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&start_time=1796394607000&end_time=1796394667000&limit=25' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/symbols/available:
     get:
       summary: Symbol Query
-      description: Query products supported by TickDB, covering forex, indices, US stocks, HK stocks, A-shares, futures, and crypto markets, with the product list continuously growing.
+      description: Find instruments by market and product type, then use their symbols to request quotes or subscribe to updates.
       parameters:
         - name: type
           in: query
           required: false
-          description: "Product type filter: stock, crypto, forex, indices, futures"
+          description: "Product type filter: stock, crypto, forex, indices, futures, options"
           schema:
             type: string
             enum:
@@ -3558,7 +4686,8 @@ paths:
               - forex
               - indices
               - futures
-            example: futures
+              - options
+            example: stock
         - name: market
           in: query
           required: false
@@ -3570,21 +4699,35 @@ paths:
               - US
               - HK
               - CN
-            example: US
+            example: HK
         - name: exchange
           in: query
           required: false
-          description: US futures exchange filter. Values are `CME`, `CBOT`, `NYMEX`, and `COMEX`.
+          description: Filter US futures by exchange, such as `CME`.
           schema:
             type: string
-            example: CME
+            enum:
+              - CME
+              - CBOT
+              - NYMEX
+              - COMEX
         - name: category
           in: query
           required: false
-          description: US futures category filter. Values are `energy`, `freight`, `equity`, `metals`, `agricultural`, `weather`, `commodity_index`, `foreign_exchange`, `interest_rate`, and `housing`.
+          description: Filter US futures by category, such as `equity`. See [category codes](../data-specification).
           schema:
             type: string
-            example: equity
+            enum:
+              - energy
+              - freight
+              - equity
+              - metals
+              - agricultural
+              - weather
+              - commodity_index
+              - foreign_exchange
+              - interest_rate
+              - housing
         - name: limit
           in: query
           required: false
@@ -3628,7 +4771,7 @@ paths:
                           properties:
                             symbol:
                               type: string
-                              description: Product symbol code
+                              description: Product symbol. For `type=options`, this is the underlying symbol.
                               example: 000001.SZ
                             name:
                               type: string
@@ -3641,10 +4784,10 @@ paths:
                               example: stock
                             exchange:
                               type: string
-                              description: Exchange code, such as `CME`, when available in the catalog.
+                              description: Optional exchange code, such as `CME`.
                             category:
                               type: string
-                              description: Product category code, such as `equity`, when available in the catalog.
+                              description: Optional product category, such as `equity`.
                             currency:
                               type: string
                               example: CNY
@@ -3655,7 +4798,7 @@ paths:
                               type: string
                               format: date-time
                               description: Last updated time as an RFC 3339 date-time string with a time-zone offset
-                              example: 2026-03-15T20:27:58Z
+                              example: "2026-03-15T20:27:58Z"
                       summary:
                         type: object
                         properties:
@@ -3684,7 +4827,7 @@ paths:
                             type: string
                             format: date-time
                             description: Last updated time as an RFC 3339 date-time string with a time-zone offset
-                            example: 2026-03-27T11:09:44+08:00
+                            example: "2026-03-27T11:09:44+08:00"
                       pagination:
                         type: object
                         properties:
@@ -3701,52 +4844,213 @@ paths:
                             type: integer
                             example: 10
               examples:
-                usFuturesCmeEquity:
-                  summary: US futures filtered by CME and equity
-                  description: Response excerpt showing catalog codes and pagination.
+                hkStocks:
+                  summary: Hong Kong stocks
+                  description: Response excerpt showing one product.
                   value:
                     code: 0
                     message: success
                     data:
                       products:
-                        - symbol: 2GTH7
-                          market: US
+                        - symbol: "700"
+                          type: stock
+                          market: HK
+                          exchange: HKEX
+                          category: hk_stock
+                          is_active: true
+                hkIndices:
+                  summary: Hong Kong indices
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: HSI
+                          type: indices
+                          market: HK
+                          exchange: HKEX
+                          category: hk_index
+                          is_active: true
+                hkFutures:
+                  summary: Hong Kong futures
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: HSI8888
                           type: futures
+                          market: HK
+                          exchange: HKEX
+                          category: hk_financial_futures
+                          is_active: true
+                usStocks:
+                  summary: US stocks
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: AAPL
+                          type: stock
+                          market: US
+                          exchange: NASDAQ
+                          category: us_nasdaq
+                          is_active: true
+                usOptionUnderlyings:
+                  summary: US option underlyings
+                  description: Illustrative excerpt. Use the underlying symbol to look up contracts.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: NVDA
+                          type: options
+                          market: US
+                          is_active: true
+                usFuturesCmeEquity:
+                  summary: US futures
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: ESH7
+                          type: futures
+                          market: US
                           exchange: CME
                           category: equity
                           is_active: true
-                        - symbol: 2GTM7
-                          market: US
-                          type: futures
-                          exchange: CME
-                          category: equity
+                cnStocks:
+                  summary: A-shares
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: "600519"
+                          type: stock
+                          market: CN
+                          exchange: SH
+                          category: sh_stock
                           is_active: true
-                        - symbol: 2GTU7
-                          market: US
-                          type: futures
-                          exchange: CME
-                          category: equity
+                cnIndices:
+                  summary: A-share indices
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: "000001"
+                          type: indices
+                          market: CN
+                          exchange: SH
+                          category: cn_index
                           is_active: true
-                      pagination:
-                        limit: 3
-                        offset: 0
-                        total: 1940
-                        count: 3
+                cnFutures:
+                  summary: China futures
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: IF8888
+                          type: futures
+                          market: CN
+                          exchange: CFFEX
+                          category: cn_futures
+                          is_active: true
+                forex:
+                  summary: Forex
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: EURUSD
+                          type: forex
+                          market: GLOBAL
+                          is_active: true
+                preciousMetals:
+                  summary: Precious metals
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: XAUUSD
+                          type: forex
+                          market: GLOBAL
+                          is_active: true
+                globalIndices:
+                  summary: Global indices
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: SPX
+                          type: indices
+                          market: GLOBAL
+                          is_active: true
+                crypto:
+                  summary: Cryptocurrencies
+                  description: Response excerpt showing one product.
+                  value:
+                    code: 0
+                    message: success
+                    data:
+                      products:
+                        - symbol: BTCUSDT
+                          type: crypto
+                          market: GLOBAL
+                          is_active: true
       x-codeSamples:
-        - lang: console
-          label: type=futures
+        - lang: bash
+          label: HK · stock
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=US&type=futures&exchange=CME&category=equity&limit=3&offset=0' \
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=HK&type=stock&limit=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: HK · offset=3
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=HK&type=stock&limit=3&offset=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: GLOBAL · forex
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=GLOBAL&type=forex&limit=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: US · options
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=US&type=options&limit=3' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: CME · equity
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/symbols/available?market=US&type=futures&exchange=CME&category=equity&limit=3' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/kline/latest:
     get:
       summary: Latest Candlesticks
-      description: Get the latest candlestick data (OHLC bars) for one or more symbols at a given interval.
+      description: Get the latest available candlestick for each requested symbol at a given interval.
       parameters:
         - name: symbols
           in: query
           required: true
-          description: Trading symbol codes, comma-separated, up to 50, e.g., AAPL.US,00700.HK
+          description: One or more symbols separated by commas, up to 50 per request.
           schema:
             type: string
             default: AAPL.US,00700.HK
@@ -3754,7 +5058,7 @@ paths:
         - name: interval
           in: query
           required: true
-          description: "K-line period, options: 1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 1d, 1w, 1M"
+          description: Candlestick interval, such as `1m` (one minute) or `1d` (one day).
           schema:
             type: string
             enum:
@@ -3774,7 +5078,7 @@ paths:
         - name: type
           in: query
           required: false
-          description: "Symbol type, optional. Not required when the symbol is unambiguous; if the API returns an `AMBIGUOUS_SYMBOL` error, pass the value as indicated. Values: `stock`, `indices`, `crypto`, `forex`, `futures`"
+          description: Product type. If you receive `AMBIGUOUS_SYMBOL`, choose a type from the response.
           schema:
             type: string
             enum:
@@ -3783,11 +5087,12 @@ paths:
               - crypto
               - forex
               - futures
+              - options
             example: stock
         - name: adjust
           in: query
           required: false
-          description: "Price adjustment for A-shares, Hong Kong stocks, and US stocks: `none` (unadjusted), `forward`, or `backward`. If omitted, prices are unadjusted (`none`). US futures use unadjusted prices (`none`)."
+          description: Price adjustment. The default is `none` (unadjusted). A-shares, Hong Kong stocks and US stocks also support `forward` and `backward`.
           schema:
             type: string
             enum:
@@ -3795,7 +5100,7 @@ paths:
               - forward
               - backward
             default: none
-            example: forward
+            example: none
       responses:
         "200":
           description: Successful response.
@@ -3825,6 +5130,7 @@ paths:
                             - crypto
                             - forex
                             - futures
+                            - options
                         interval:
                           type: string
                         adjust:
@@ -3837,12 +5143,14 @@ paths:
                           example: none
                         klines:
                           type: array
-                          description: K-line data array. For US futures, this contains the most recent available candle or is empty if no candle is available.
+                          description: The latest available candlestick for each symbol.
                           items:
                             type: object
                             properties:
                               time:
                                 type: integer
+                                format: int64
+                                description: Start of the candle in Unix milliseconds.
                               open:
                                 type: string
                               high:
@@ -3855,10 +5163,10 @@ paths:
                                 type: string
                               quote_volume:
                                 type: string
-                                description: Trading amount; normally omitted for futures
+                                description: Traded value, available for selected markets.
                               open_interest:
                                 type: string
-                                description: Open interest, returned when data is available for the applicable futures market.
+                                description: Open interest for supported futures markets
                     example:
                       - symbol: AAPL.US
                         interval: 3m
@@ -3883,7 +5191,7 @@ paths:
                             volume: "80300"
                             quote_volume: "43656433.33"
         "400":
-          description: Successful response.
+          description: Invalid parameters. Check the symbols and candlestick interval.
           content:
             application/json:
               schema:
@@ -3896,7 +5204,7 @@ paths:
                     type: string
                     example: Invalid parameters
         "401":
-          description: Successful response.
+          description: Provide a valid API key in the X-API-Key header.
           content:
             application/json:
               schema:
@@ -3909,10 +5217,20 @@ paths:
                     type: string
                     example: Unauthorized
       x-codeSamples:
-        - lang: console
-          label: type=futures
+        - lang: bash
+          label: AAPL.US · 00700.HK
           source: |-
-            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=ESH7&type=futures&interval=1m' \
+            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=AAPL.US,00700.HK&interval=3m' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: EURUSD · 1h
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=EURUSD&interval=1h' \
+              --header 'X-API-Key: <YOUR_API_KEY>'
+        - lang: bash
+          label: SPX · NDX · 1d
+          source: |-
+            curl --url 'https://api.tickdb.ai/v1/market/kline/latest?symbols=SPX,NDX&interval=1d&type=indices' \
               --header 'X-API-Key: <YOUR_API_KEY>'
   /v1/market/kline/ex-factors:
     get:
@@ -4003,9 +5321,9 @@ paths:
                                 type: number
                                 description: Additive factor in the adjustment formula
         "400":
-          description: Successful response.
+          description: Check the required parameters, symbol and filters.
         "503":
-          description: Successful response.
+          description: Adjustment factors are temporarily unavailable. Try again later.
       x-codeSamples:
         - lang: console
           source: |-
@@ -4519,24 +5837,24 @@ paths:
                           type: string
                     example:
                       - symbol: 700.HK
-                        last_done: "547.5"
-                        change_val: "-4.5"
-                        change_rate: "-0.0082"
-                        volume: "16521084"
-                        turnover: "0.0018"
-                        ytd_change_rate: "-0.086"
-                        turnover_rate: "0.18"
-                        total_market_value: "4985729978437.5"
-                        capital_flow: "-277985600"
-                        amplitude: "0.0281"
-                        volume_ratio: "0.47"
-                        pe_ttm_ratio: "20.89"
-                        pb_ratio: "3.88"
-                        dividend_ratio_ttm: "0.83"
-                        five_day_change_rate: "0.0906"
-                        ten_day_change_rate: "0.0693"
-                        half_year_change_rate: "-0.1492"
-                        five_minutes_change_rate: "0"
+                        last_done: "359"
+                        change_val: "-1.6"
+                        change_rate: "-0.0044"
+                        volume: "10113183"
+                        turnover: "3621857086"
+                        ytd_change_rate: "-0.3937"
+                        turnover_rate: "0.11"
+                        total_market_value: "3263510371901"
+                        capital_flow: "86226700"
+                        amplitude: "0.0161"
+                        volume_ratio: "1.01"
+                        pe_ttm_ratio: "11.87"
+                        pb_ratio: "2.31"
+                        dividend_ratio_ttm: "1.48"
+                        five_day_change_rate: "0.0497"
+                        ten_day_change_rate: "0.0275"
+                        half_year_change_rate: "-0.1628"
+                        five_minutes_change_rate: "0.0011"
       x-codeSamples:
         - lang: console
           source: |-

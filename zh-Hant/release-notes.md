@@ -3,11 +3,14 @@ title: 更新日誌
 description: TickDB API 文檔版本更新記錄
 ---
 
-## 美國期貨（2026-12）
+## v1.0.4 (2026-12-27)
 
-- 上線美國期貨[合約目錄](./rest/api_symbols)，首批涵蓋 CME、CBOT、NYMEX 和 COMEX 的 48,595 個合約，共 10 個產品類別。
-- REST API 支援美國期貨行情快照、盤口深度、歷史 K 線、最新 K 線及[最近和歷史逐筆成交](./rest/api_trades)。
-- WebSocket 支援依美國期貨合約訂閱 [ticker](./websocket/ticker)、[depth](./websocket/depth) 和 [trade](./websocket/trade)。
+### 新增功能
+
+- 既有的通用行情 REST API 和 WebSocket 頻道均已支援美國期貨和美國期權。美國期貨涵蓋 CME、CBOT、NYMEX 和 COMEX 四家交易所。
+- 透過 REST API 可查詢[產品清單](./rest/api_symbols)、行情快照、盤口深度、歷史和即時 K 線、最近和歷史逐筆成交。
+- 透過 WebSocket 可訂閱[即時行情](./websocket/ticker)、[盤口](./websocket/depth)和[逐筆成交](./websocket/trade)。
+- 新增三個美國期權專用介面，分別為[合約目錄](./rest/api_options_contracts)、[期權快照](./rest/api_options_snapshot)和[整鏈快照](./rest/api_options_chain)。
 
 ---
 

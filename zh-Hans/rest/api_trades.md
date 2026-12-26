@@ -1,6 +1,6 @@
 ---
 title: 逐笔成交
-description: 查询最近逐笔成交，以及中国期货和美国期货的历史逐笔成交。
+description: 查询单个产品的逐笔成交价格、数量和时间。部分市场支持按日期或时间范围查询历史成交。
 openapi: "openapi.yaml GET /v1/market/trades"
 contextual:
   options:
@@ -18,10 +18,6 @@ contextual:
 | 全量套餐（A 股、港股、美股） | ✅ |
 | 企业版 | ✅ |
 
-## 注意事项
-
-省略 `date`、`start_time` 和 `end_time` 查询最近逐笔。美国期货的最近及历史成交对象均省略 `side`，成交时间戳以 UTC Unix 毫秒表示。
-
 ## 最近逐笔支持的市场
 
 | 市场 | 示例 |
@@ -29,6 +25,7 @@ contextual:
 | 美股 | AAPL.US, TSLA.US, MSFT.US, SPY.US（ETF） |
 | 港股 | 700.HK, 9988.HK, 3690.HK, 2800.HK（ETF） |
 | A股 | 600519.SH, 000001.SZ, 920186.BJ, 510300.SH（ETF） |
+| 美股期权 | NVDA270104C00132000 |
 | 美国期货 | ESH7, CLG7, GCG7, ZNH7 |
 | 中国期货 | BU2609, IC2606, AP8888 |
 | 香港期货 | HSI8888, MHI8888, HTI8888 |
@@ -38,92 +35,50 @@ contextual:
 
 | 参数名 | 是否必须 | 描述 |
 |--------|----------|------|
-| symbol | 是 | 产品代码。中国期货可用月份合约（如 `TL2703`）或主力连续合约（如 `TL8888`）。美国期货使用目录中的原始合约代码，如 `ESH7`。 |
-| limit | 否 | 返回记录数。最近逐笔默认 100、最多 1,000。中国期货和美国期货历史逐笔默认 1,000、最多 10,000。 |
-| type | 否 | 产品类型，可选。代码无歧义时无需传递；若返回 `AMBIGUOUS_SYMBOL` 错误，按提示传入对应值即可。可选值：`stock`、`indices`、`crypto`、`forex`、`futures`。查询中国期货和美国期货历史逐笔时传入 `futures`。 |
-| date | 否 | 历史逐笔日期（`YYYYMMDD`）。中国期货填交易日，美国期货填交易时段结束日。与 `start_time`、`end_time` 互斥。 |
-| start_time | 否 | 中国期货和美国期货历史逐笔的起点（含），使用 RFC 3339 或 Unix 毫秒。须与 `end_time` 同时传入，省略 `date`。 |
-| end_time | 否 | 范围终点（含），使用 RFC 3339 或 Unix 毫秒。须与 `start_time` 同时传入且晚于起点。中国期货按北京时间计算，起止日期最多相隔 365 天。美国期货最长 365 × 24 小时。 |
+| symbol | 是 | 产品代码，每次查询一个产品。合约请填写完整代码。 |
+| limit | 否 | 返回记录数。最近逐笔默认 100、最多 1,000。历史逐笔默认 1,000，取值范围 1–10,000。 |
+| type | 否 | 产品类型。代码有歧义时，按 `AMBIGUOUS_SYMBOL` 提示选择。 |
+| date | 否 | 查询日期，格式为 `YYYYMMDD`。与时间范围互斥。 |
+| start_time | 否 | 起始时间（含），与 `end_time` 同时传入。支持 RFC 3339 或 Unix 毫秒。 |
+| end_time | 否 | 结束时间（含），须晚于 `start_time`。同样支持 RFC 3339 或 Unix 毫秒。 |
 
-## 美国期货最近逐笔
+## 查询最近成交
 
-> 美国期货合约有到期日，示例代码仅供参考。查询前请从[产品目录](./api_symbols)选择未到期的合约，换月后更新请求中的代码。
-
-```bash
-curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/trades?symbol=ESH7&type=futures&limit=5"
-```
-
-## 中国期货和美国期货历史逐笔
-
-从[产品目录](./api_symbols)选择合约，传入 `type=futures`。按日查询只传 `date`，按时间范围查询同时传入 `start_time` 和 `end_time`，两种方式互斥。
-
-| 市场 | `date` 的含义 | 时间范围上限 |
-|---|---|---|
-| 中国期货 | 交易所交易日，包含归属该交易日的夜盘 | 按北京时间计算，起止自然日最多相隔 365 天 |
-| 美国期货 | 交易时段结束日，该时段可能从前一天开始 | 起止时间最多相隔 365 × 24 小时 |
-
-时间范围包含两端，结束时间须晚于开始时间。历史逐笔默认返回 1,000 笔，最多 10,000 笔，按成交时间升序排列。
-
-### 中国期货
-
-成交笔数超过 `limit` 时，保留所查时段内最近的 `limit` 笔。下例查询主力连续合约 `TL8888` 在 2026 年 12 月 11 日交易日的最后一笔成交。
+省略日期和时间参数。下例查询 `700.HK` 最近三笔成交。
 
 ```bash
 curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/trades?symbol=TL8888&type=futures&date=20261211&limit=1"
+  "https://api.tickdb.ai/v1/market/trades?symbol=700.HK&limit=3"
 ```
 
-成交对象节选。成交数量为 2 手，`timestamp` 使用 Unix 毫秒，精度为秒。同一秒内可能有多笔成交。
+遍历 `data.trades` 数组，读取每笔成交的价格 `price`、数量 `quantity` 和时间 `timestamp`。
 
-```json
-{
-  "price": "119.49",
-  "quantity": "2",
-  "side": "buy",
-  "timestamp": 1796973299000,
-  "time_precision": "second"
-}
-```
+## 查询历史成交
 
-按时间范围查询 `AU8888` 夜盘。北京时间 2026 年 12 月 10 日 21:00 至 21:01 属于 12 月 11 日交易日。
+以下市场支持按日期或时间范围查询历史成交。
+
+| 市场（`type`） | `date` 的含义 | 时间范围上限 | 超过 `limit` 时 |
+|---|---|---|---|
+| 美股期权（`options`） | 成交日 | 起止日期相隔 365 天 | 取最早的成交 |
+| 中国期货（`futures`） | 交易日，含归属该日的夜盘 | 北京时间起止日期相隔 365 天 | 取最近的成交 |
+| 美国期货（`futures`） | 交易时段结束日 | 365 × 24 小时 | 取最近的成交 |
+
+### 按日期查询
+
+查询 `SPY261222C00725000` 在 2026 年 12 月 22 日的前三笔成交。
 
 ```bash
 curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/trades?symbol=AU8888&type=futures&start_time=1796907600000&end_time=1796907660000&limit=20"
+  "https://api.tickdb.ai/v1/market/trades?symbol=SPY261222C00725000&type=options&date=20261222&limit=3"
 ```
 
-### 美国期货
+### 按时间范围查询
 
-按交易时段结束日查询 `ESZ6`。
-
-```bash
-curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&date=20261204&limit=10"
-```
-
-按时间范围查询 `ESZ6`，使用 RFC 3339 表示起止时间。
-
-```bash
-curl -H "X-API-Key: <YOUR_API_KEY>" \
-  "https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&start_time=2026-12-04T14%3A30%3A07Z&end_time=2026-12-04T14%3A31%3A07Z&limit=25"
-```
-
-同一时间范围也可用 Unix 毫秒表示。
+查询 `ESZ6` 在 2026 年 12 月 4 日 14:30:07 至 14:31:07（UTC）之间的最后 25 笔成交。
 
 ```bash
 curl -H "X-API-Key: <YOUR_API_KEY>" \
   "https://api.tickdb.ai/v1/market/trades?symbol=ESZ6&type=futures&start_time=1796394607000&end_time=1796394667000&limit=25"
-```
-
-上面的时间范围请求返回的第一笔成交对象节选。
-
-```json
-{
-  "price": "7357.75",
-  "quantity": "1",
-  "timestamp": 1796394607000
-}
 ```
 
 ## 返回字段说明
@@ -132,15 +87,16 @@ curl -H "X-API-Key: <YOUR_API_KEY>" \
 |------|------|
 | symbol | 交易产品 |
 | type | 产品类型 |
-| trades | 中国期货和美国期货历史逐笔按成交时间升序返回。所查时段无成交时返回 HTTP 200，`data.trades` 为 `[]`。 |
-| └─ id | 成交ID |
+| trades | 成交记录数组。历史成交按时间升序排列，所查时段无成交时返回 HTTP 200 和空数组 `[]`。 |
+| └─ id | 成交标识，按字符串读取。 |
 | └─ price | 成交价格 |
-| └─ quantity | 成交数量。中国期货历史逐笔以手为单位。 |
-| └─ side | 可选。成交方向为 `buy`、`sell` 或 `neutral`。中国期货历史逐笔方向不明时为 `unknown`。美国期货省略此字段。 |
-| └─ timestamp | 成交时间（毫秒时间戳，UTC） |
+| └─ quantity | 成交数量。美股期权以张为单位，中国期货历史逐笔以手为单位。 |
+| └─ side | 可选。成交方向为 `buy`、`sell` 或 `neutral`。中国期货历史逐笔方向不明时为 `unknown`。 |
+| └─ trade_session | 可选。美股延长交易时段，`pre_market`（盘前）、`post_market`（盘后）或 `overnight`（夜盘）。 |
+| └─ timestamp | 成交时间（UTC Unix 毫秒）。同一毫秒内可能有多笔成交，请勿仅按时间戳去重。 |
 | └─&nbsp;time_precision | 中国期货历史逐笔返回 `second`，表示时间戳精确到秒。 |
-| └─&nbsp;open_interest_change | 持仓量变化。适用的期货市场提供相关数据时返回。 |
-| └─&nbsp;position_effect | 持仓影响。适用的期货市场提供相关数据时返回，取值见下表。 |
+| └─&nbsp;open_interest_change | 期货持仓量变化（部分市场支持） |
+| └─&nbsp;position_effect | 期货持仓变化类型（部分市场支持），取值见下表。 |
 
 ### `position_effect` 取值说明
 

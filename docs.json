@@ -49,6 +49,11 @@
       "permanent": true
     },
     {
+      "source": "/zh-Hans/websocket/options",
+      "destination": "/zh-Hans/websocket/websocket_quickstart#美股期权订阅",
+      "permanent": true
+    },
+    {
       "source": "/zh-Hant/rest/api_intervals",
       "destination": "/zh-Hant/rest/api_kline#k-線週期",
       "permanent": true
@@ -59,6 +64,11 @@
       "permanent": true
     },
     {
+      "source": "/zh-Hant/websocket/options",
+      "destination": "/zh-Hant/websocket/websocket_quickstart#美股期權訂閱",
+      "permanent": true
+    },
+    {
       "source": "/en/rest/api_intervals",
       "destination": "/en/rest/api_kline#candlestick-intervals",
       "permanent": true
@@ -66,6 +76,11 @@
     {
       "source": "/en/websocket/websocket_subscribe",
       "destination": "/en/websocket/websocket_quickstart#subscription-channels",
+      "permanent": true
+    },
+    {
+      "source": "/en/websocket/options",
+      "destination": "/en/websocket/websocket_quickstart#us-options-subscriptions",
       "permanent": true
     }
   ],
@@ -124,6 +139,15 @@
                       "zh-Hans/rest/api_kline_latest",
                       "zh-Hans/rest/api_depth",
                       "zh-Hans/rest/api_trades"
+                    ]
+                  },
+                  {
+                    "group": "期权接口",
+                    "expanded": true,
+                    "pages": [
+                      "zh-Hans/rest/api_options_contracts",
+                      "zh-Hans/rest/api_options_snapshot",
+                      "zh-Hans/rest/api_options_chain"
                     ]
                   },
                   {
@@ -296,6 +320,15 @@
                     ]
                   },
                   {
+                    "group": "期權接口",
+                    "expanded": true,
+                    "pages": [
+                      "zh-Hant/rest/api_options_contracts",
+                      "zh-Hant/rest/api_options_snapshot",
+                      "zh-Hant/rest/api_options_chain"
+                    ]
+                  },
+                  {
                     "group": "股票市場接口",
                     "expanded": true,
                     "pages": [
@@ -462,6 +495,15 @@
                       "en/rest/api_kline_latest",
                       "en/rest/api_depth",
                       "en/rest/api_trades"
+                    ]
+                  },
+                  {
+                    "group": "Options APIs",
+                    "expanded": true,
+                    "pages": [
+                      "en/rest/api_options_contracts",
+                      "en/rest/api_options_snapshot",
+                      "en/rest/api_options_chain"
                     ]
                   },
                   {

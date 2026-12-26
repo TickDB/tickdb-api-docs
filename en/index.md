@@ -1,6 +1,6 @@
 ---
 title: TickDB Documentation
-description: Unified real-time market data API for Forex, indices, US stocks, HK stocks, A-shares, futures, and crypto.
+description: Unified real-time market data API for Forex, indices, US stocks, HK stocks, A-shares, options, futures, and crypto.
 ---
 
 Welcome to the **TickDB Online Documentation**.
@@ -13,7 +13,7 @@ TickDB is a **developer-first unified real-time market data API** that provides 
 
 TickDB is built for developers who **require reliable, low-latency, and production-grade** market data.
 
-Through **one connection**, you can seamlessly access market data across Forex, precious metals, indices, US stocks, HK stocks, A-shares, futures, and cryptocurrencies.
+Through **one connection**, you can seamlessly access market data across Forex, precious metals, indices, US stocks, HK stocks, A-shares, options, futures, and cryptocurrencies.
 
 TickDB supports multiple data types, including **tick-level trades, order book depth, candlestick data, and full-market data**, together with **financial and fundamental data, financial calendars, and market information**. It is accessible through **REST APIs and WebSocket streams** for quantitative trading, real-time market systems, fundamental research, trading platforms, and data analytics.
 
@@ -31,7 +31,7 @@ TickDB supports multiple data types, including **tick-level trades, order book d
   Covers A-shares, Hong Kong stocks, and US stocks. A single REST request retrieves a complete snapshot of a selected market, while one WebSocket subscription continuously delivers real-time updates for every symbol in that market
 
 - **Multi-Market Support**  
-  Forex, precious metals, indices, US stocks, HK stocks, A-shares, futures, and crypto
+  Forex, precious metals, indices, US stocks, HK stocks, A-shares, options, futures, and crypto
 
 - **Financials and Fundamentals**
   Company profiles, financial statements, valuation, industry, dividends, and shareholder holdings
@@ -157,12 +157,18 @@ For more details, visit [TickDB AI Access](https://tickdb.ai/ai-tools).
 
 ### Market Data APIs
 
-- [Available Symbols](./rest/api_symbols) - Query supported trading symbols
-- [Ticker Snapshot](./rest/api_ticker) - Real-time market ticker data
-- [Candlestick Data](./rest/api_kline) - Query candlesticks by interval and time range
-- [Latest Candlesticks](./rest/api_kline_latest) - Get the latest candlestick for multiple symbols
-- [Order Book](./rest/api_depth) - Real-time order book depth data
-- [Tick-by-Tick Trades](./rest/api_trades) - Recent trades and historical trades for China and US futures
+- [Symbol Query](./rest/api_symbols) - Find symbols by market and product type
+- [Ticker Snapshot](./rest/api_ticker) - Get the latest quotes for one or more symbols
+- [Candlestick Data](./rest/api_kline) - Query candlesticks for one symbol by interval and time range
+- [Latest Candlesticks](./rest/api_kline_latest) - Get the latest candle for each symbol at a given interval
+- [Order Book](./rest/api_depth) - View bid and ask prices and quantities at each level
+- [Tick-by-Tick Trades](./rest/api_trades) - Get recent trades or look up historical trades in supported markets
+
+### Options APIs
+
+- [Option Contracts](./rest/api_options_contracts) - Find contracts by underlying, expiration, and strike
+- [Option Snapshots](./rest/api_options_snapshot) - Get quotes, trades, Greeks and implied volatility by full contract code
+- [Option Chain Snapshot](./rest/api_options_chain) - Get snapshots for all available option contracts on one underlying
 
 ### Stock Market APIs
 
@@ -195,16 +201,20 @@ Complete [A-share](./rest/api_ticker_cn_stock), [Hong Kong stock](./rest/api_tic
 
 ### Other APIs
 
-- [API Key Management](./rest/api_key_status) - Check the plan and expiration date of each key on your account
-- [WebSocket Subscriptions](./rest/api_connection_subscriptions) - List symbols, channels, and status by connection for the current key
+- [API Key Management](./rest/api_key_status) - Check the plan, status and expiration date of each API key on your account
+- [List Subscriptions](./rest/api_connection_subscriptions) - View symbols, channels, and subscription status by WebSocket connection for the current API key
 
 ## WebSocket Docs
 
 ### Best Practices
-[WebSocket connections, compression, heartbeats, and reconnection](./websocket/websocket_quickstart)
+
+Follow the [WebSocket examples](./websocket/websocket_quickstart) to connect, subscribe, monitor heartbeats, and restore subscriptions after a disconnect.
 
 ### Playground
-View subscription steps and message formats for full-market quotes in [A-shares](./websocket/ticker_cn_stock), [Hong Kong stocks](./websocket/ticker_hk_stock), and [US stocks](./websocket/ticker_us_stock), or open the [ticker](./websocket/ticker), [depth](./websocket/depth), [trade](./websocket/trade), or [ping](./websocket/ping) channel.
+
+- Subscribe to [quotes](./websocket/ticker), [order book updates](./websocket/depth), and [trades](./websocket/trade) by symbol
+- Check the connection with [Ping](./websocket/ping)
+- Subscribe to full-market quotes for [A-shares](./websocket/ticker_cn_stock), [Hong Kong stocks](./websocket/ticker_hk_stock), and [US stocks](./websocket/ticker_us_stock)
 
 ## Reference
 
@@ -213,4 +223,4 @@ View subscription steps and message formats for full-market quotes in [A-shares]
 
 ---
 
-**Docs Version**: v1.0.3
+**Docs Version**: v1.0.4

@@ -19,9 +19,20 @@ contextual:
 
 ## Supported Markets
 
-Supported markets: US Stocks, HK Stocks, A-Shares, China Futures, US Futures, Crypto
+| Market (levels per side) | Example symbol |
+| --- | --- |
+| US Stocks (1) | AAPL.US |
+| HK Stocks (10) | 700.HK |
+| A-Shares (5) | 600519.SH |
+| US Options (1) | NVDA270104C00132000 |
+| US Futures (1) | ESH7 |
+| China Futures (1) | RB8888 |
+| Hong Kong Futures (10) | HSI8888 |
+| Crypto (up to 20) | BTCUSDT |
 
 ## Subscribe
+
+After [connecting](./websocket_quickstart), pass one or more [symbols](../data-specification) in `data.symbols`.
 
 ```json
 {
@@ -35,17 +46,9 @@ Supported markets: US Stocks, HK Stocks, A-Shares, China Futures, US Futures, Cr
 
 > `type` applies to every symbol in the request. Omit it when subscribing to mixed product types. If a symbol is ambiguous, split the request by product type and pass the corresponding value.
 
-### Subscribe to US Futures
-
-Connect to `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`.
-
-> US futures contracts expire. Replace `ESH7` with the symbol of an unexpired contract from the [product catalog](../rest/api_symbols). When you roll to a new contract, subscribe with the new symbol. Use the old symbol to unsubscribe from the previous contract.
-
-```json
-{"cmd":"subscribe","data":{"channel":"depth","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## Unsubscribe
+
+This unsubscribes from `AAPL.US` and keeps updates for `BTCUSDT`.
 
 ```json
 {
@@ -57,13 +60,9 @@ Connect to `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`.
 }
 ```
 
-### Unsubscribe from US Futures
-
-```json
-{"cmd":"unsubscribe","data":{"channel":"depth","symbols":["ESH7"],"type":"futures"}}
-```
-
 ## Server Response
+
+Each `depth` message contains the order book for one symbol. `data.bids[0]` and `data.asks[0]` are the best bid and ask. The number of levels depends on the available quotes. A side with no quotes is an empty array (`[]`).
 
 ```json
 {
@@ -83,23 +82,6 @@ Connect to `wss://api.tickdb.ai/v1/realtime?api_key=<YOUR_API_KEY>`.
 }
 ```
 
-### US Futures
-
-Each side of the book contains at most one level. The `bids` and `asks` arrays contain the best bid and best ask respectively when available. A side with no quote returns an empty array.
-
-```json
-{
-  "cmd": "depth",
-  "data": {
-    "symbol": "ESH7",
-    "type": "futures",
-    "bids": [["7490", "1"]],
-    "asks": [["7490.75", "3"]],
-    "timestamp": 1798136100064
-  }
-}
-```
-
 ### Fields
 
 | Field | Type | Description |
@@ -108,7 +90,7 @@ Each side of the book contains at most one level. The `bids` and `asks` arrays c
 | type | string | Product type, when returned |
 | bids | array | Bid levels: `[price, quantity]` |
 | asks | array | Ask levels: `[price, quantity]` |
-| timestamp | int | Unix timestamp in milliseconds. US futures use the quote timestamp. |
+| timestamp | int | Order book update time in Unix milliseconds. |
 
 **Ordering**
 - `bids`: price descending

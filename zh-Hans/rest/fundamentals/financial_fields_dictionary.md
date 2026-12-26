@@ -52,14 +52,14 @@ description: 财务报表接口返回字段代码、指标名称及数值口径�
 | `AssetTurnDf` | 资产周转率 | 倍数 |
 | `BPS` | 每股净资产 | 每股金额 |
 | `CashSTInvest` | 现金及短期投资 | 货币金额 |
-| `Inventory` | 存货与应收 | 货币金额 |
+| `Inventory` | 存货 | 货币金额 |
 | `LTInvest` | 长期投资 | 货币金额 |
 | `Leverage` | 权益乘数 | 倍数 |
-| `NPPE` | 长期投资 | 货币金额 |
+| `NPPE` | 固定资产净值 | 货币金额 |
 | `NetDebt` | 净债务 | 货币金额 |
-| `TotalAssets` | 资产与负债 | 货币金额 |
-| `TotalLiability` | 资产与负债 | 货币金额 |
-| `TotalReceiv` | 存货与应收 | 货币金额 |
+| `TotalAssets` | 总资产 | 货币金额 |
+| `TotalLiability` | 总负债 | 货币金额 |
+| `TotalReceiv` | 应收款项合计 | 货币金额 |
 
 ## 现金流量表（CF）
 
